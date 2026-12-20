@@ -5,6 +5,8 @@
 - Branch: `feat/ajustes-contador`. Origem: tarefa 6 da planilha "Ajustes do contador – Exactra" e respostas do Paulo em 19/12/2026.
 - Decisões já dadas pelo Paulo: o cliente paga os juros do parcelamento; a abertura é vendida pelo site com pagamento online; depois de pagar só a abertura, **só a equipe é avisada** (sem acesso à área do cliente); **o cliente escolhe** entre só a abertura ou a abertura com o plano; o pagamento é igual ao do plano (cartão em até 12x com juros, Pix ou boleto); o botão aparece no card de preço e no resultado do simulador para os perfis de abrir CNPJ.
 
+> Atualização de 20/12/2026 (decisão 49, `docs/specs/preco-parcelado.md`): o plano passou a ter preço parcelado fixo. Com a abertura, o total é R$ 2.248,70 em 12x (cerca de 12x de R$ 187,39) ou R$ 2.099,90 à vista; a abertura sozinha segue R$ 209,90 em até 12x.
+
 ## Objetivo e limites
 Vender a abertura de MEI ou de CNPJ técnico (R$ 209,90) no checkout que já existe, sozinha ou junto com o Plano Exactra (R$ 1.890,00 + R$ 209,90 = R$ 2.099,90).
 

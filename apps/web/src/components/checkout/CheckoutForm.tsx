@@ -14,14 +14,16 @@ import {
   OPENING,
   OPENING_KINDS,
   PRICES_ARE_PLACEHOLDER,
-  totalPriceCents,
+  planPriceCents,
   type CheckoutProduct,
   type OpeningKind,
+  type PaymentPlan,
 } from "@exactra/shared";
 import { CHECKOUT_ENABLED, checkoutCopy as copy, MERCADO_PAGO, productParams } from "@/config/checkout";
 import { whatsappLink } from "@/config/site";
 import { api } from "@/lib/api";
 import { formatBRLExact } from "@/lib/format";
+import { PaymentPlanChoice } from "./PaymentPlanChoice";
 
 type Field = keyof typeof copy.errors;
 
@@ -39,10 +41,11 @@ export function CheckoutForm() {
   const [product, setProduct] = useState<CheckoutProduct>(productParams[params.get("produto") ?? ""] ?? "plan");
   const kindParam = params.get("tipo")?.toUpperCase();
   const [opening, setOpening] = useState<OpeningKind | null>(OPENING_KINDS.find((k) => k === kindParam) ?? null);
+  const [paymentPlan, setPaymentPlan] = useState<PaymentPlan>(params.get("pagamento") === "avista" ? "upfront" : "installments");
   const withOpening = product !== "plan";
   const withPlan = product !== "opening";
-  // One-year contract paid upfront (docs/plano.md, decision 22): the price is the same for every method.
-  const total = checkoutTotalCents(product, plan.id);
+  // 12 fixed card installments or the lower upfront price (docs/specs/preco-parcelado.md).
+  const total = checkoutTotalCents(product, plan.id, paymentPlan);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -51,6 +54,7 @@ export function CheckoutForm() {
     const parsed = createCheckoutSchema.safeParse({
       product,
       opening: withOpening ? opening ?? undefined : undefined,
+      paymentPlan,
       plan: plan.id,
       period: CONTRACT_PERIOD,
       // The buyer picks card, Pix or boleto at Mercado Pago; the webhook records the real method.
@@ -105,7 +109,7 @@ export function CheckoutForm() {
           <div className="grid gap-2.5">
             {CHECKOUT_PRODUCTS.map((p) => (
               <Choice key={p} name="product" checked={product === p} onChange={() => setProduct(p)} label={copy.products[p].label} hint={copy.products[p].hint}>
-                <span className="font-semibold tabular-nums">{formatBRLExact(checkoutTotalCents(p, plan.id))}</span>
+                <ProductPrice cents={checkoutTotalCents(p, plan.id, paymentPlan)} monthly={p !== "opening" && paymentPlan === "installments"} />
               </Choice>
             ))}
           </div>
@@ -126,7 +130,14 @@ export function CheckoutForm() {
 
         <section aria-labelledby="checkout-method" className="mb-8">
           <h2 id="checkout-method" className="mb-3 text-[1.02rem] font-semibold">{copy.methodTitle}</h2>
-          <p className="text-[0.9rem] text-muted">{copy.mercadoPagoMethod}</p>
+          {withPlan ? (
+            <>
+              <PaymentPlanChoice value={paymentPlan} onChange={setPaymentPlan} extraCents={withOpening ? OPENING.priceCents : 0} />
+              <p className="mt-2.5 text-[0.84rem] text-muted">{copy.mercadoPagoMethod}</p>
+            </>
+          ) : (
+            <p className="text-[0.9rem] text-muted">{copy.openingMethod}</p>
+          )}
         </section>
 
         <fieldset className="mb-6">
@@ -156,7 +167,7 @@ export function CheckoutForm() {
           {withPlan && (
             <li className="flex justify-between gap-3">
               <span>{plan.name}, {copy.contract.toLowerCase()}</span>
-              <span className="tabular-nums">{formatBRLExact(totalPriceCents(plan.id))}</span>
+              <span className="tabular-nums">{formatBRLExact(planPriceCents(plan.id, paymentPlan))}</span>
             </li>
           )}
           {withOpening && (
@@ -169,7 +180,14 @@ export function CheckoutForm() {
         </ul>
         <div className="mt-4 border-t border-line pt-4">
           <div className="text-[0.78rem] text-faint">{copy.totalNow}</div>
-          <div className="mt-1 font-mono text-[1.9rem] font-semibold tabular-nums">{formatBRLExact(total)}</div>
+          {withPlan && paymentPlan === "installments" ? (
+            <>
+              <div className="mt-1 font-mono text-[1.9rem] font-semibold tabular-nums">12x {formatBRLExact(Math.floor(total / plan.installments.count))}</div>
+              <p className="mt-1 text-[0.86rem] text-muted tabular-nums">{copy.inInstallments(formatBRLExact(total))}</p>
+            </>
+          ) : (
+            <div className="mt-1 font-mono text-[1.9rem] font-semibold tabular-nums">{formatBRLExact(total)}</div>
+          )}
           <p className="mt-3 text-[0.84rem] text-muted">{withPlan ? copy.annualNote : copy.openingOnlyNote}</p>
         </div>
 
@@ -197,6 +215,17 @@ export function CheckoutForm() {
         {PRICES_ARE_PLACEHOLDER && <p className="mt-2 text-[0.78rem] text-faint">{copy.placeholderNote}</p>}
       </aside>
     </form>
+  );
+}
+
+/** Monthly first when the plan is paid in 12x (docs/specs/preco-parcelado.md). */
+function ProductPrice({ cents, monthly }: { cents: number; monthly: boolean }) {
+  if (!monthly) return <span className="font-semibold tabular-nums">{formatBRLExact(cents)}</span>;
+  return (
+    <>
+      <span className="block font-semibold tabular-nums">12x {formatBRLExact(Math.floor(cents / CURRENT_PLAN.installments.count))}</span>
+      <span className="block text-[0.8rem] text-muted tabular-nums">{formatBRLExact(cents)}</span>
+    </>
   );
 }
 

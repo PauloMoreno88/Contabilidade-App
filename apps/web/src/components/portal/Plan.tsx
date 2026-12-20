@@ -1,12 +1,13 @@
 "use client";
 
+import { PaymentPlanChoice } from "@/components/checkout/PaymentPlanChoice";
 import { Loading } from "@/components/common/Loading";
 import { feedbackCopy } from "@/config/feedback";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { MessageCircle } from "lucide-react";
-import { planInfo, PORTAL_RULES, whatsappLink, type PortalContract, type PortalPlan } from "@exactra/shared";
+import { planInfo, PORTAL_RULES, whatsappLink, type PaymentPlan, type PortalContract, type PortalPlan } from "@exactra/shared";
 import { portalCopy } from "@/config/portal";
 import { useLoad } from "@/components/admin/useLoad";
 import { api, ApiError } from "@/lib/api";
@@ -128,6 +129,7 @@ function ContractCard({ c, title }: { c: PortalContract; title: string }) {
 
 function Renew({ p }: { p: PortalPlan }) {
   const [consent, setConsent] = useState(false);
+  const [paymentPlan, setPaymentPlan] = useState<PaymentPlan>("installments");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -140,7 +142,7 @@ function Renew({ p }: { p: PortalPlan }) {
     setBusy(true);
     setError(null);
     try {
-      const { checkoutUrl } = await api.renew({ method: "CARD", consent: true }); // the buyer picks the method at Mercado Pago
+      const { checkoutUrl } = await api.renew({ method: "CARD", paymentPlan, consent: true }); // the real method is recorded by the webhook
       window.location.href = checkoutUrl;
     } catch (err) {
       setError(err instanceof ApiError && err.status === 409 ? copy.renewPending : copy.renewError);
@@ -152,7 +154,10 @@ function Renew({ p }: { p: PortalPlan }) {
     <section className="rounded-2xl border-2 border-navy bg-surface p-5">
       <h2 className="font-serif text-[1.35rem] font-semibold">{copy.renewTitle}</h2>
       <p className="mt-1 text-[0.92rem] text-muted">{copy.renewText}</p>
-      <p className="mt-5 text-[0.88rem] text-muted">{copy.renewMercadoPago}</p>
+      <div className="mt-5">
+        <PaymentPlanChoice value={paymentPlan} onChange={setPaymentPlan} />
+      </div>
+      <p className="mt-2.5 text-[0.88rem] text-muted">{copy.renewMercadoPago}</p>
       <label className="mt-5 flex items-start gap-3 text-[0.88rem]">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 accent-brand" />
         <span>

@@ -7,7 +7,10 @@ export interface CheckoutRequest {
   reference: string;
   /** What the buyer sees; the amounts add up to the total charged. */
   items: CheckoutItem[];
-  maxInstallments: number;
+  /** Card installments offered (1 = upfront). */
+  installments: number;
+  /** Only credit card: the fixed 12x price (docs/specs/preco-parcelado.md). */
+  cardOnly?: boolean;
   customer: { name: string; email: string };
   successUrl: string;
   cancelUrl: string;

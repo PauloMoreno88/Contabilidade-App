@@ -77,7 +77,14 @@ export class MercadoPagoProvider extends PaymentProvider {
         external_reference: req.reference,
         back_urls: { success: req.successUrl, pending: req.successUrl, failure: req.cancelUrl },
         auto_return: 'approved',
-        payment_methods: { installments: req.maxInstallments },
+        payment_methods: {
+          installments: req.installments,
+          ...(req.cardOnly && {
+            default_installments: req.installments,
+            // Fixed 12x price: credit card only (Pix, boleto, debit and lottery pay the lower upfront price instead).
+            excluded_payment_types: [{ id: 'ticket' }, { id: 'bank_transfer' }, { id: 'atm' }, { id: 'debit_card' }],
+          }),
+        },
         expires: true,
         expiration_date_from: brasiliaIso(now),
         expiration_date_to: expiresAt,

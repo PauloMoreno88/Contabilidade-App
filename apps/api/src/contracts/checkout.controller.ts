@@ -14,12 +14,12 @@ import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
 import { randomBytes } from 'node:crypto';
 import {
   allowedPeriods,
+  checkoutInstallments,
   checkoutTotalCents,
   createCheckoutSchema,
   normalizeTaxId,
   OPENING,
-  PLANS,
-  totalPriceCents,
+  planPriceCents,
   type CheckoutResponse,
   type ContractStatusResponse,
   type CreateCheckoutData,
@@ -68,7 +68,7 @@ export class CheckoutController {
         method: input.method,
         provider: 'MERCADO_PAGO',
         // With the opening, one payment covers both: the contract holds the total.
-        amountCents: checkoutTotalCents(input.product, input.plan),
+        amountCents: checkoutTotalCents(input.product, input.plan, input.paymentPlan),
         statusToken: randomBytes(24).toString('base64url'),
         customer: returning
           ? { connect: { id: returning.id } }
@@ -97,11 +97,12 @@ export class CheckoutController {
 
     try {
       const query = `contract=${contract.id}&token=${contract.statusToken}`;
-      const planCents = totalPriceCents(input.plan);
+      const planCents = planPriceCents(input.plan, input.paymentPlan);
       const session = await provider.createCheckout({
         reference: contract.id,
         items: [planItem(input.plan, contract.period, planCents), ...(opening ? [openingItem(opening)] : [])],
-        maxInstallments: PLANS[input.plan].maxInstallments,
+        installments: checkoutInstallments(input.product, input.paymentPlan),
+        cardOnly: input.paymentPlan === 'installments',
         customer: { name: customer.name, email: customer.email },
         successUrl: `${webOrigin()}/checkout/status?${query}`,
         cancelUrl: `${webOrigin()}/checkout?cancelado=1&plan=${contract.plan}${opening ? `&produto=abertura-plano&tipo=${opening.toLowerCase()}` : ''}`,
@@ -137,7 +138,7 @@ export class CheckoutController {
       const session = await this.mercadoPago.createCheckout({
         reference: openingRef(order.id),
         items: [openingItem(kind)],
-        maxInstallments: OPENING.maxInstallments,
+        installments: checkoutInstallments('opening', 'installments'),
         customer: { name: customer.name, email: customer.email },
         successUrl: `${webOrigin()}/checkout/status?opening=${order.id}&token=${order.statusToken}`,
         cancelUrl: `${webOrigin()}/checkout?cancelado=1&produto=abertura&tipo=${kind.toLowerCase()}`,

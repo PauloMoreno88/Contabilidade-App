@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { adminOpeningsSchema, OPENING, totalPriceCents } from '@exactra/shared';
+import { adminOpeningsSchema, OPENING, planPriceCents } from '@exactra/shared';
 import { ExpiryJob } from '../src/contracts/expiry.job.js';
 import { LeadRetentionJob } from '../src/lead-retention.job.js';
 import { prisma } from '../src/db.js';
@@ -118,10 +118,10 @@ describe('company opening checkout (e2e)', () => {
   it('sells the opening with the plan in one payment and activates both', async () => {
     const buyer = customer();
     const { body } = await checkout({ product: 'plan_opening', opening: 'TECNICO', customer: buyer }).expect(201);
-    const total = totalPriceCents('exactra') + OPENING.priceCents;
+    const total = planPriceCents('exactra', 'installments') + OPENING.priceCents;
     const pref = lastPreference();
     expect(pref.external_reference).toBe(body.contractId);
-    expect(pref.items.map((i: { unit_price: number }) => i.unit_price)).toEqual([totalPriceCents('exactra') / 100, OPENING.priceCents / 100]);
+    expect(pref.items.map((i: { unit_price: number }) => i.unit_price)).toEqual([planPriceCents('exactra', 'installments') / 100, OPENING.priceCents / 100]);
     const contract = await prisma.contract.findUniqueOrThrow({ where: { id: body.contractId }, include: { opening: true } });
     expect(contract.amountCents).toBe(total);
     expect(contract.opening).toMatchObject({ id: body.openingId, kind: 'TECNICO', amountCents: OPENING.priceCents, status: 'PENDING_PAYMENT' });
@@ -131,7 +131,7 @@ describe('company opening checkout (e2e)', () => {
     expect((await opening(body.openingId)).status).toBe('PAID');
     expect(toTeam()).toEqual(expect.arrayContaining([expect.stringContaining('Nova abertura paga: Abertura de CNPJ técnico')]));
     // The renewal charges only the plan: the opening is a one-off.
-    expect(totalPriceCents('exactra')).toBeLessThan(total);
+    expect(planPriceCents('exactra', 'installments')).toBeLessThan(total);
   });
 
   it('lists the openings for the team and cancels the abandoned ones', async () => {
@@ -151,9 +151,9 @@ describe('company opening checkout (e2e)', () => {
 
   it('with the plan: refuses the plan price alone, sends the opening e-mails once, and a refund cancels both', async () => {
     const { body } = await checkout({ product: 'plan_opening', opening: 'MEI', customer: customer() }).expect(201);
-    const total = totalPriceCents('exactra') + OPENING.priceCents;
+    const total = planPriceCents('exactra', 'installments') + OPENING.priceCents;
     // Paying only the plan does not activate a combined purchase.
-    await deliver(body.contractId, 'approved', totalPriceCents('exactra')).expect(200);
+    await deliver(body.contractId, 'approved', planPriceCents('exactra', 'installments')).expect(200);
     expect((await prisma.contract.findUniqueOrThrow({ where: { id: body.contractId } })).status).toBe('PENDING_PAYMENT');
     expect(toTeam()).toEqual([expect.stringContaining('não confere')]);
 

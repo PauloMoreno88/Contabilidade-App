@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BILLING_PERIODS, CHECKOUT_PAYMENT_METHODS, CONTRACT_STATUSES, PAYMENT_METHODS, STORED_PLAN_IDS, type ContractStatus } from "./enums";
+import { BILLING_PERIODS, CHECKOUT_PAYMENT_METHODS, CONTRACT_STATUSES, PAYMENT_METHODS, PAYMENT_PLANS, STORED_PLAN_IDS, type ContractStatus } from "./enums";
 import { parseBarcodeLine } from "./barcode";
 
 /**
@@ -437,8 +437,13 @@ export const portalPlanSchema = z.object({
 export type PortalPlan = z.infer<typeof portalPlanSchema>;
 
 /** POST /app/plan/renew → a new hosted checkout for the same company. */
-export const renewInputSchema = z.object({ method: z.enum(CHECKOUT_PAYMENT_METHODS), consent: z.literal(true) });
-export type RenewInput = z.infer<typeof renewInputSchema>;
+export const renewInputSchema = z.object({
+  method: z.enum(CHECKOUT_PAYMENT_METHODS),
+  /** Same two prices as the checkout (docs/specs/preco-parcelado.md). */
+  paymentPlan: z.enum(PAYMENT_PLANS).default("installments"),
+  consent: z.literal(true),
+});
+export type RenewInput = z.input<typeof renewInputSchema>;
 export const renewResponseSchema = z.object({ checkoutUrl: z.string().url(), contractId: z.string(), statusToken: z.string() });
 
 /** GET /app/company */

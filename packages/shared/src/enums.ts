@@ -41,6 +41,10 @@ export type OpeningStatus = (typeof OPENING_STATUSES)[number];
 export const CHECKOUT_PRODUCTS = ["plan", "opening", "plan_opening"] as const;
 export type CheckoutProduct = (typeof CHECKOUT_PRODUCTS)[number];
 
+/** How the plan is paid (docs/specs/preco-parcelado.md): fixed card installments, or a lower upfront price. */
+export const PAYMENT_PLANS = ["installments", "upfront"] as const;
+export type PaymentPlan = (typeof PAYMENT_PLANS)[number];
+
 export const PERIOD_MONTHS: Record<BillingPeriod, number> = {
   MONTHLY: 1,
   QUARTERLY: 3,

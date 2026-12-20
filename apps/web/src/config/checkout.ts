@@ -1,4 +1,4 @@
-import type { BillingPeriod, CheckoutProduct, OpeningKind, OpeningStatus, PaymentMethod } from "@exactra/shared";
+import type { BillingPeriod, CheckoutProduct, OpeningKind, OpeningStatus, PaymentMethod, PaymentPlan } from "@exactra/shared";
 
 /** Online checkout is on only when NEXT_PUBLIC_CHECKOUT_ENABLED=true (see .env.example). */
 export const CHECKOUT_ENABLED = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true";
@@ -19,6 +19,18 @@ export const periodLabels: Record<BillingPeriod, string> = {
   QUARTERLY: "3 meses",
   SEMIANNUAL: "6 meses",
   ANNUAL: "12 meses",
+};
+
+/** The two prices of the plan (docs/specs/preco-parcelado.md): fixed 12x on the card, or less upfront. */
+export const paymentPlanCopy: Record<PaymentPlan, { label: (installment: string, upfront: string) => string; hint: (total: string) => string }> = {
+  installments: {
+    label: (installment) => `12x de ${installment} no cartão`,
+    hint: (total) => `Total de ${total}, sem juros. Só cartão de crédito.`,
+  },
+  upfront: {
+    label: (_installment, upfront) => `À vista: ${upfront}`,
+    hint: () => "Pix, boleto ou cartão em 1x. Sai mais barato.",
+  },
 };
 
 /** ?produto= in links (landing card, simulator) → checkout product. */
@@ -50,7 +62,8 @@ export const checkoutCopy = {
   perYear: "contrato anual",
   contract: "Contrato anual",
   methodTitle: "Forma de pagamento",
-  mercadoPagoMethod: "Você escolhe cartão de crédito (em até 12x, com juros), Pix ou boleto no Mercado Pago. O valor das parcelas e os juros aparecem lá antes de confirmar.",
+  mercadoPagoMethod: "O pagamento é feito no Mercado Pago.",
+  openingMethod: "Cartão de crédito em até 12x, Pix ou boleto, no Mercado Pago.",
   customerTitle: "Seus dados",
   fields: {
     name: { label: "Nome completo", placeholder: "Seu nome" },
@@ -63,7 +76,8 @@ export const checkoutCopy = {
   consent: "e autorizo a Exactra a tratar meus dados para prestar o serviço, conforme a",
   consentLink: { href: "/privacidade", label: "política de privacidade" },
   summaryTitle: "Resumo",
-  totalNow: "Total agora",
+  totalNow: "Total",
+  inInstallments: (total: string) => `No cartão de crédito, sem juros. Total de ${total}.`,
   annualNote: "Contrato de 12 meses. Você pode desistir em até 7 dias após a contratação, com reembolso integral.",
   submit: "Ir para o pagamento",
   submitting: "Abrindo pagamento...",

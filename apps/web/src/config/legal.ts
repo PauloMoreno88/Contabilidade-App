@@ -113,8 +113,8 @@ export const termsOfUse: LegalDoc = {
       title: "Pagamento",
       items: [
         "O contrato tem duração de 12 meses e é pago na contratação.",
-        "Cartão de crédito: à vista ou parcelado. No parcelado, os juros são pagos por você e aparecem no ambiente de pagamento antes de confirmar.",
-        "Pix ou boleto: valor anual à vista.",
+        "Há dois preços, informados no site no momento da contratação: parcelado em 12x no cartão de crédito, sem juros, ou à vista, mais barato, no Pix, no boleto ou no cartão em 1x.",
+        "No parcelado, as parcelas são cobradas no seu cartão pela administradora, como em qualquer compra parcelada.",
         "Não há taxa de adesão.",
         "O contrato começa quando o pagamento é confirmado. No boleto, a confirmação leva de 1 a 3 dias úteis.",
         "O contrato não renova sozinho: avisamos antes do vencimento para você decidir se quer continuar.",

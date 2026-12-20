@@ -1,6 +1,6 @@
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { totalPriceCents } from '@exactra/shared';
+import { planPriceCents } from '@exactra/shared';
 import { prisma } from '../src/db.js';
 import { createApp } from './app.js';
 import { mpPay, stubMercadoPago } from './mercado-pago-fixtures.js';
@@ -30,7 +30,7 @@ describe('checkout (e2e)', () => {
     const res = await checkout({ plan: 'exactra', period: 'ANNUAL', method: 'CARD', provider: 'STRIPE' }).expect(201);
     expect(res.body.checkoutUrl).toContain('mercadopago.com.br');
     const pref = lastPreference();
-    expect(pref.items[0].unit_price).toBe(totalPriceCents('exactra') / 100);
+    expect(pref.items[0].unit_price).toBe(planPriceCents('exactra', 'installments') / 100);
     expect(pref.back_urls).toEqual({
       success: `http://localhost:3000/checkout/status?contract=${res.body.contractId}&token=${res.body.statusToken}`,
       pending: `http://localhost:3000/checkout/status?contract=${res.body.contractId}&token=${res.body.statusToken}`,
@@ -38,7 +38,7 @@ describe('checkout (e2e)', () => {
     });
 
     const c = await contract(res.body.contractId);
-    expect(c).toMatchObject({ status: 'PENDING_PAYMENT', provider: 'MERCADO_PAGO', amountCents: totalPriceCents('exactra') });
+    expect(c).toMatchObject({ status: 'PENDING_PAYMENT', provider: 'MERCADO_PAGO', amountCents: planPriceCents('exactra', 'installments') });
     expect(c.mercadoPagoPreferenceId).toMatch(/^pref_test_/);
     expect((await prisma.customer.findUniqueOrThrow({ where: { id: c.customerId } })).document).toBe('12345678909');
   });
