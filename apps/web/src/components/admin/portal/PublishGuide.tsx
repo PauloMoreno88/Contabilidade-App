@@ -6,12 +6,13 @@ import { feedbackCopy } from "@/config/feedback";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
-import { AlertTriangle, ArrowLeft, CheckCircle2, FileUp } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, FilePlus2, FileUp, X } from "lucide-react";
 import {
   competenceSchema,
   currentDocumentsCompetence,
   formatBarcodeLine,
   GUIDE_TYPE_LABELS,
+  MAX_GUIDE_ATTACHMENTS,
   GUIDE_TYPES,
   parseBarcodeLine,
   type GuideParseResult,
@@ -45,6 +46,7 @@ export function PublishGuide() {
   const [customerId, setCustomerId] = useState(params.get("cliente") ?? "");
   const customers = useLoad(() => api.adminCustomers({ pageSize: 100 }), []);
   const [file, setFile] = useState<PortalFile | null>(null);
+  const [attachments, setAttachments] = useState<PortalFile[]>([]);
   const [parsed, setParsed] = useState<GuideParseResult | null>(null);
   const [reading, setReading] = useState(false);
   const [form, setForm] = useState({ type: "DAS" as GuideType, label: "", competence: currentDocumentsCompetence(), amount: "", dueDate: "", barcode: "" });
@@ -53,6 +55,7 @@ export function PublishGuide() {
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const extraInput = useRef<HTMLInputElement>(null);
   const { uploads, upload, dismiss, busy: uploading } = useUpload({ staff: true });
 
   const customer = customers.data?.items.find((c) => c.id === customerId);
@@ -86,6 +89,12 @@ export function PublishGuide() {
     setReading(false);
   }
 
+  async function addAttachments(files: File[]) {
+    const room = MAX_GUIDE_ATTACHMENTS - attachments.length;
+    const done = await upload(files.slice(0, room), { purpose: "guide", customerId });
+    setAttachments((a) => [...a, ...done]);
+  }
+
   const cents = toCents(form.amount);
   const line = form.barcode.trim() ? parseBarcodeLine(form.barcode) : null;
   const lineInvalid = Boolean(form.barcode.trim()) && !line?.valid;
@@ -101,6 +110,7 @@ export function PublishGuide() {
       await api.adminCreateGuide({
         customerId,
         fileId: file.id,
+        attachmentIds: attachments.map((a) => a.id),
         type: form.type,
         label: form.label.trim() || undefined,
         competence: form.competence,
@@ -150,6 +160,7 @@ export function PublishGuide() {
             onChange={(e) => {
               setCustomerId(e.target.value);
               setFile(null);
+              setAttachments([]);
               setParsed(null);
             }}
             className={field}
@@ -177,6 +188,45 @@ export function PublishGuide() {
               </p>
             )}
           </div>
+
+          {file && (
+            <div className="mt-5 border-t border-line pt-5">
+              <p className="text-[0.84rem] font-semibold">{copy.attachments}</p>
+              <p className="mb-2.5 text-[0.82rem] text-faint">{copy.attachmentsHint}</p>
+              {attachments.length > 0 && (
+                <ul className="mb-2.5 flex flex-col gap-1.5 text-[0.86rem]">
+                  {attachments.map((a) => (
+                    <li key={a.id} className="flex items-center gap-2">
+                      <span className="min-w-0 truncate">{a.fileName}</span>
+                      <button type="button" onClick={() => setAttachments((x) => x.filter((y) => y.id !== a.id))} aria-label={copy.removeAttachment(a.fileName)} title={copy.removeAttachment(a.fileName)} className="text-faint hover:text-brand">
+                        <X size={15} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {attachments.length < MAX_GUIDE_ATTACHMENTS && (
+                <button type="button" disabled={uploading || reading || busy} onClick={() => extraInput.current?.click()} className="btn btn-ghost px-4 py-2 text-[0.88rem]">
+                  <FilePlus2 size={16} aria-hidden="true" />
+                  {copy.addAttachment}
+                </button>
+              )}
+              <input
+                ref={extraInput}
+                type="file"
+                accept="application/pdf"
+                multiple
+                className="sr-only"
+                tabIndex={-1}
+                aria-label={copy.addAttachment}
+                onChange={(e) => {
+                  const picked = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  if (picked.length) void addAttachments(picked);
+                }}
+              />
+            </div>
+          )}
 
           {parsed && (
             <div className="mt-4 rounded-xl bg-surface-2 p-4 text-[0.86rem]">

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { PERIOD_MONTHS, PLANS, type PaymentMethod } from '@exactra/shared';
+import type { PaymentMethod } from '@exactra/shared';
 import { z } from 'zod';
 import { CheckoutRequest, PaymentProvider, type PaymentEvent, type VerifiedWebhook } from './payment-provider.js';
 
@@ -72,12 +72,12 @@ export class MercadoPagoProvider extends PaymentProvider {
     const preference = preferenceSchema.parse(await this.api('/checkout/preferences', {
       method: 'POST',
       body: JSON.stringify({
-        items: [{ id: req.plan, title: `${PLANS[req.plan].name} (${PERIOD_MONTHS[req.period]} meses)`, quantity: 1, currency_id: 'BRL', unit_price: req.amountCents / 100 }],
+        items: req.items.map((i) => ({ id: i.id, title: i.title, quantity: 1, currency_id: 'BRL', unit_price: i.amountCents / 100 })),
         payer: { email: req.customer.email, name: req.customer.name },
-        external_reference: req.contractId,
+        external_reference: req.reference,
         back_urls: { success: req.successUrl, pending: req.successUrl, failure: req.cancelUrl },
         auto_return: 'approved',
-        payment_methods: { installments: PLANS[req.plan].maxInstallments },
+        payment_methods: { installments: req.maxInstallments },
         expires: true,
         expiration_date_from: brasiliaIso(now),
         expiration_date_to: expiresAt,

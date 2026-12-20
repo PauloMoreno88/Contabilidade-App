@@ -1,11 +1,10 @@
-import { BillingPeriod, PaymentMethod, PERIOD_MONTHS, PlanId, StoredPlanId } from "./enums";
+import { BillingPeriod, CheckoutProduct, OpeningKind, PaymentMethod, PERIOD_MONTHS, PlanId, StoredPlanId } from "./enums";
 
 /**
- * PLACEHOLDER: every value in this file is fictional until the accountant
- * validates prices (see docs/perguntas-contador.md, section A).
- * Prices are in BRL cents.
+ * Prices are in BRL cents. Annual price set by the accountant on 14/12/2026
+ * (docs/specs/ajustes-contador.md, decision 47).
  */
-export const PRICES_ARE_PLACEHOLDER = true;
+export const PRICES_ARE_PLACEHOLDER = false;
 
 export interface PlanConfig {
   id: PlanId;
@@ -24,7 +23,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     id: "exactra",
     name: "Plano Exactra",
     tagline: "Para prestadores de serviço, profissionais liberais e pequenos negócios",
-    annualPriceCents: 358800, // PLACEHOLDER: 12 × R$ 299 until Exactra sets the annual price
+    annualPriceCents: 189000, // R$ 1.890,00 upfront; card installments carry the interest
     maxInstallments: 12,
     features: [
       "Contabilidade completa",
@@ -34,7 +33,6 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       "Balanço e relatórios do ano",
       "Lembretes de vencimento",
       "Troca de contador sem custo",
-      "Abertura de empresa, se você ainda não tem CNPJ",
       "Declaração do Imposto de Renda (pessoa física)",
       "Plataforma online",
       "Atendimento por WhatsApp, e-mail, telefone e vídeo",
@@ -81,4 +79,20 @@ export function installmentCents(plan: PlanId): number {
 /** Annual price spread per month, used to show how much is left each month. */
 export function monthlyEquivalentCents(plan: PlanId): number {
   return Math.round(PLANS[plan].annualPriceCents / PERIOD_MONTHS[CONTRACT_PERIOD]);
+}
+
+/**
+ * Company opening sold apart from the plan (docs/specs/abertura-online.md), same price for MEI and technical CNPJ.
+ * Public fees (Junta Comercial, prefeitura) are paid by the customer and are not included.
+ */
+export const OPENING = {
+  priceCents: 20990,
+  maxInstallments: 12,
+  names: { MEI: "Abertura de MEI", TECNICO: "Abertura de CNPJ técnico" } satisfies Record<OpeningKind, string>,
+} as const;
+
+/** Total charged now for a checkout product. */
+export function checkoutTotalCents(product: CheckoutProduct, plan: PlanId): number {
+  if (product === "opening") return OPENING.priceCents;
+  return totalPriceCents(plan) + (product === "plan_opening" ? OPENING.priceCents : 0);
 }

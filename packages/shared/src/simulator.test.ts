@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { allowedPeriods, CURRENT_PLAN, installmentCents, monthlyEquivalentCents, planInfo, totalPriceCents } from "./plans.config";
+import { allowedPeriods, checkoutTotalCents, CURRENT_PLAN, installmentCents, monthlyEquivalentCents, OPENING, planInfo, totalPriceCents } from "./plans.config";
+import { createCheckoutSchema } from "./schemas";
 import { bestRegime, calculateSimulation, estimateRegimes, getRecommendedPlan, recommendPlan, RULES_VERSION, simulatorAnswersSchema } from "./simulator";
 
 const base = {
@@ -16,6 +17,17 @@ describe("simulator (placeholder rules)", () => {
     expect(r.isPlaceholder).toBe(true);
     expect(r.rulesVersion).toBe(RULES_VERSION);
     expect(r.estimatedTaxMinCents).toBeLessThanOrEqual(r.estimatedTaxMaxCents);
+  });
+
+  it("takes the answers of the reviewed form (no employees step, new opening profiles)", () => {
+    const withoutEmployees = { profile: "servicos", monthlyRevenue: 15_000, hasCnpj: false, currentRegime: "autonomo" } as const;
+    expect(simulatorAnswersSchema.parse({ ...withoutEmployees, profile: "abrir-mei" }).employees).toBeUndefined();
+    expect(simulatorAnswersSchema.safeParse({ ...withoutEmployees, profile: "abrir-tecnico" }).success).toBe(true);
+    expect(estimateRegimes({ ...withoutEmployees, profile: "abrir-mei", monthlyRevenue: 5_000 })[0].applicable).toBe(true);
+  });
+
+  it("still reads stored leads with the old options", () => {
+    expect(simulatorAnswersSchema.safeParse({ ...base, profile: "comercio", employees: "4-10", currentRegime: "presumido" }).success).toBe(true);
   });
 
   it("always recommends the single plan, whatever the team size", () => {
@@ -46,9 +58,25 @@ describe("plans", () => {
   });
 
   it("charges the annual price, split in up to 12 card installments", () => {
-    expect(totalPriceCents("exactra")).toBe(358800);
-    expect(installmentCents("exactra")).toBe(29900);
-    expect(monthlyEquivalentCents("exactra")).toBe(29900);
+    expect(totalPriceCents("exactra")).toBe(189000);
+    expect(installmentCents("exactra")).toBe(15750);
+    expect(monthlyEquivalentCents("exactra")).toBe(15750);
+  });
+
+  it("sells the company opening alone or with the plan, in one payment", () => {
+    expect(OPENING.priceCents).toBe(20990);
+    expect(checkoutTotalCents("plan", "exactra")).toBe(189000);
+    expect(checkoutTotalCents("opening", "exactra")).toBe(20990);
+    expect(checkoutTotalCents("plan_opening", "exactra")).toBe(209990);
+  });
+
+  it("asks for the kind of opening whenever the product includes it", () => {
+    const body = { plan: "exactra", period: "ANNUAL", method: "PIX", consent: true, customer: { name: "Ana", email: "a@ex.com", phone: "21988887777", document: "52998224725" } } as const;
+    expect(createCheckoutSchema.parse(body).product).toBe("plan");
+    expect(createCheckoutSchema.safeParse({ ...body, product: "opening" }).success).toBe(false);
+    expect(createCheckoutSchema.safeParse({ ...body, product: "plan_opening" }).success).toBe(false);
+    expect(createCheckoutSchema.safeParse({ ...body, product: "opening", opening: "MEI" }).success).toBe(true);
+    expect(createCheckoutSchema.safeParse({ ...body, product: "plan_opening", opening: "TECNICO" }).success).toBe(true);
   });
 });
 

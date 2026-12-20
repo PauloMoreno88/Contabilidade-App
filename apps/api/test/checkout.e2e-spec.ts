@@ -56,7 +56,7 @@ describe('checkout (e2e)', () => {
     await http().get(`/contracts/${contractId}/status`).expect(404);
     await http().get(`/contracts/${contractId}/status?token=wrong`).expect(404);
     const ok = await http().get(`/contracts/${contractId}/status?token=${statusToken}`).expect(200);
-    expect(ok.body).toEqual({ contractId, status: 'PENDING_PAYMENT', method: 'CARD', provider: 'MERCADO_PAGO', plan: 'exactra', period: 'ANNUAL' });
+    expect(ok.body).toEqual({ contractId, status: 'PENDING_PAYMENT', method: 'CARD', provider: 'MERCADO_PAGO', plan: 'exactra', period: 'ANNUAL', opening: null });
   });
 
   it('no Stripe webhook route anymore', () => http().post('/webhooks/stripe').send({ id: 'evt_x' }).expect(404));

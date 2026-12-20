@@ -97,7 +97,7 @@ export const paymentAlertCopy = {
   preview: "Um pagamento precisa da sua atenção.",
   cta: "Abrir no painel",
   note: "Confira o pagamento no painel do provedor antes de responder ao cliente.",
-  rows: { customer: "Cliente", email: "E-mail", contract: "ID do contrato", payment: "ID do pagamento", contractAmount: "Valor do contrato", paidAmount: "Valor pago" },
+  rows: { customer: "Cliente", email: "E-mail", contract: "ID do contrato", opening: "ID do pedido de abertura", payment: "ID do pagamento", contractAmount: "Valor do contrato", paidAmount: "Valor pago" },
   reasons: {
     REFUND: { title: "Pagamento reembolsado", lede: "O pagamento foi reembolsado por inteiro e o contrato foi cancelado." },
     CHARGEBACK: { title: "Chargeback recebido", lede: "O cliente contestou o pagamento no cartão e o contrato foi cancelado." },
@@ -111,6 +111,31 @@ export const paymentAlertCopy = {
 };
 
 export type PaymentAlertReason = keyof typeof paymentAlertCopy.reasons;
+
+/** Company opening bought on the site (docs/specs/abertura-online.md). */
+export const openingCopy = {
+  notice: {
+    subject: (kind: string, name: string) => `Nova abertura paga: ${kind} – ${name}`,
+    preview: "Um cliente pagou a abertura pelo site.",
+    title: "Nova abertura paga pelo site",
+    lede: (withPlan: boolean) =>
+      withPlan
+        ? "A abertura veio junto com o Plano Exactra, no mesmo pagamento. Chame o cliente no WhatsApp para começar."
+        : "O cliente comprou só a abertura e ainda não tem acesso à área do cliente. Chame no WhatsApp para começar.",
+    rows: { kind: "Serviço", customer: "Nome", email: "E-mail", phone: "WhatsApp", document: "CPF/CNPJ", amount: "Valor da abertura", withPlan: "Com o plano" },
+    yes: "Sim",
+    no: "Não",
+    cta: "Ver aberturas no painel",
+  },
+  buyer: {
+    subject: (kind: string) => `Recebemos o pagamento da ${kind.toLowerCase()}`,
+    preview: "Vamos falar com você pelo WhatsApp para começar.",
+    title: "Pagamento recebido",
+    lede: (name: string, kind: string) => `${name}, recebemos o pagamento da ${kind.toLowerCase()}. Em até 1 dia útil, nosso time chama você no WhatsApp para pedir os documentos e começar.`,
+    note: "As taxas cobradas por órgãos públicos na abertura (Junta Comercial, prefeitura e outros) são pagas à parte.",
+    cta: "Falar com a Exactra no WhatsApp",
+  },
+};
 
 export const passwordResetCopy = {
   subject: "Redefinir sua senha da Exactra",

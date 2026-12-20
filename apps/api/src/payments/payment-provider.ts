@@ -1,19 +1,33 @@
-import type { BillingPeriod, PaymentMethod, PaymentProviderId, PlanId } from '@exactra/shared';
+import { OPENING, PERIOD_MONTHS, PLANS, type BillingPeriod, type OpeningKind, type PaymentMethod, type PaymentProviderId, type PlanId } from '@exactra/shared';
+
+export type CheckoutItem = { id: string; title: string; amountCents: number };
 
 export interface CheckoutRequest {
-  contractId: string;
-  plan: PlanId;
-  period: BillingPeriod;
-  method: PaymentMethod;
-  amountCents: number;
+  /** Contract id, or `opening:<id>` for an opening bought alone (see openingRef). */
+  reference: string;
+  /** What the buyer sees; the amounts add up to the total charged. */
+  items: CheckoutItem[];
+  maxInstallments: number;
   customer: { name: string; email: string };
   successUrl: string;
   cancelUrl: string;
 }
 
+const OPENING_PREFIX = 'opening:';
+/** Payment reference of an opening bought alone; any other reference is a contract id. */
+export const openingRef = (openingId: string) => `${OPENING_PREFIX}${openingId}`;
+export const parseOpeningRef = (reference: string): string | null => (reference.startsWith(OPENING_PREFIX) ? reference.slice(OPENING_PREFIX.length) : null);
+
+export const planItem = (plan: PlanId, period: BillingPeriod, amountCents: number): CheckoutItem => ({
+  id: plan,
+  title: `${PLANS[plan].name} (${PERIOD_MONTHS[period]} meses)`,
+  amountCents,
+});
+export const openingItem = (kind: OpeningKind): CheckoutItem => ({ id: `opening-${kind.toLowerCase()}`, title: OPENING.names[kind], amountCents: OPENING.priceCents });
+
 /** Provider-agnostic payment events that drive the contract lifecycle. */
 export type PaymentEvent =
-  /** One-year contract paid (card, Pix or boleto), immediately or after async confirmation. */
+  /** One-year contract (or an opening, see parseOpeningRef) paid by card, Pix or boleto, immediately or after async confirmation. */
   | { type: 'prepaid.paid'; contractId: string; provider: PaymentProviderId; mercadoPagoPaymentId: string; method?: PaymentMethod; amountCents: number }
   /** Full refund or chargeback of a Mercado Pago payment: cancels the contract that payment activated. */
   | { type: 'payment.reversed'; contractId: string; mercadoPagoPaymentId: string; reason: 'REFUND' | 'CHARGEBACK' }

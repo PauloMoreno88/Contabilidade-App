@@ -27,7 +27,6 @@ const copy = adminPortalCopy.checklist;
 const appliesText = (i: ChecklistItem) => {
   const parts = [
     i.appliesTo.activities?.length ? i.appliesTo.activities.map((a) => copy.activities[a]).join(" ou ") : null,
-    i.appliesTo.hasEmployees === true ? copy.employees.yes : i.appliesTo.hasEmployees === false ? copy.employees.no : null,
   ].filter(Boolean);
   return parts.length ? parts.join(", ") : copy.appliesAll;
 };
@@ -131,20 +130,18 @@ function ItemForm({ item, onDone }: { item?: ChecklistItem; onDone: () => void }
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const activities = ACTIVITIES.filter((a) => f.get(`act-${a}`) === "on");
-    const emp = String(f.get("employees"));
     const input: UpsertChecklistItemInput = {
       title: String(f.get("title")).trim(),
       description: String(f.get("description")).trim() || null,
       required: f.get("required") === "on",
       sortOrder: Number(f.get("sortOrder")) || 100,
-      appliesTo: { ...(activities.length && activities.length < 3 ? { activities } : {}), ...(emp === "any" ? {} : { hasEmployees: emp === "yes" }) },
+      appliesTo: activities.length && activities.length < 3 ? { activities } : {},
       ...(pickStart ? { startsCompetence: start } : {}),
     };
     setBusy(true);
     await (item ? api.adminUpdateChecklistItem(item.id, input) : api.adminCreateChecklistItem(input)).catch(() => undefined);
     onDone();
   }
-  const emp = item?.appliesTo.hasEmployees === true ? "yes" : item?.appliesTo.hasEmployees === false ? "no" : "any";
   return (
     <form onSubmit={submit} className="mb-4 grid gap-3 rounded-[14px] border border-navy/30 bg-surface p-4 sm:grid-cols-[1fr_100px]">
       <label className="block">
@@ -167,9 +164,6 @@ function ItemForm({ item, onDone }: { item?: ChecklistItem; onDone: () => void }
             {copy.activities[a]}
           </label>
         ))}
-        <select name="employees" defaultValue={emp} className="rounded-lg border border-line bg-surface px-2 py-1">
-          {(["any", "yes", "no"] as const).map((k) => <option key={k} value={k}>{copy.employees[k]}</option>)}
-        </select>
         <label className="flex items-center gap-2">
           <input type="checkbox" name="required" defaultChecked={item?.required ?? true} className="accent-brand" />
           {copy.required}

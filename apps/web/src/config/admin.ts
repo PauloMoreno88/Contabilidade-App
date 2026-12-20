@@ -21,6 +21,7 @@ export const adminCopy = {
     { href: "/admin/clientes", label: "Clientes" },
     { href: "/admin", label: "Contratos" },
     { href: "/admin/leads", label: "Leads" },
+    { href: "/admin/aberturas", label: "Aberturas" },
     { href: "/admin/checklist", label: "Checklist" },
     { href: "/admin/emails", label: "E-mails" },
     { href: "/admin/seguranca", label: "Segurança" },
@@ -114,5 +115,15 @@ export const adminCopy = {
     empty: "Nenhum lead ainda. Eles aparecem aqui quando alguém libera o resultado do simulador.",
     cols: { name: "Nome", whatsapp: "WhatsApp", revenue: "Faturamento", plan: "Plano sugerido", source: "Origem", createdAt: "Data" },
     noSource: "Direto",
+  },
+  openings: {
+    title: "Aberturas vendidas pelo site",
+    lede: "Pagas primeiro: chame no WhatsApp para começar. Os pedidos pendentes são cancelados depois de 8 dias sem pagamento.",
+    empty: "Nenhuma abertura ainda. Elas aparecem aqui quando alguém compra a abertura pelo site.",
+    cols: { name: "Nome", whatsapp: "WhatsApp", kind: "Serviço", withPlan: "Com o plano", status: "Situação", date: "Data" },
+    status: { PENDING_PAYMENT: "Aguardando pagamento", PAID: "Paga", CANCELED: "Cancelada" },
+    yes: "Sim",
+    no: "Não",
+    contract: "Ver contrato",
   },
 };

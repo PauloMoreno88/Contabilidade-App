@@ -48,7 +48,7 @@ const day = (offsetDays: number) => todayInSaoPaulo(new Date(Date.now() + offset
 
 type MockFile = PortalFile & { customerId: string; competence: string; requestId: string | null; kind: "DOCUMENT" | "GUIDE" | "RECEIPT" };
 type MockRequest = Omit<DocumentRequest, "files"> & { customerId: string; itemId: string };
-type MockGuide = Omit<PortalGuide, "status" | "file" | "receipt"> & { customerId: string; fileId: string; receiptFileId: string | null };
+type MockGuide = Omit<PortalGuide, "status" | "file" | "receipt" | "attachments"> & { customerId: string; fileId: string; receiptFileId: string | null; attachmentIds?: string[] };
 type MockCustomer = {
   id: string; name: string; email: string; phone: string; document: string; createdAt: string;
   profile: CompanyProfile | null; onboardedAt: string | null; remindersEnabled: boolean; disabledItemIds: string[];
@@ -66,7 +66,6 @@ function seed(): State {
     { id: "tpl_extratos", title: "Extratos bancários", description: "Extrato do mês inteiro de cada conta da empresa, em PDF ou OFX.", required: true, appliesTo: {}, active: true, sortOrder: 10, customerId: null, startsCompetence: null },
     { id: "tpl_notas_servico", title: "Notas fiscais de serviço emitidas", description: "Se emitiu nota fora do sistema da prefeitura que acompanhamos, envie o PDF ou o XML.", required: false, appliesTo: { activities: ["servicos", "ambos"] }, active: true, sortOrder: 20, customerId: null, startsCompetence: null },
     { id: "tpl_notas_compra", title: "Notas fiscais de compra", description: "XML ou PDF das notas de mercadorias e insumos comprados no mês.", required: true, appliesTo: { activities: ["comercio", "ambos"] }, active: true, sortOrder: 30, customerId: null, startsCompetence: null },
-    { id: "tpl_folha", title: "Ponto e ocorrências dos funcionários", description: "Folha de ponto, faltas, horas extras, férias, admissões e desligamentos do mês.", required: true, appliesTo: { hasEmployees: true }, active: true, sortOrder: 40, customerId: null, startsCompetence: null },
     { id: "tpl_despesas", title: "Comprovantes de despesas", description: "Aluguel, contas e outras despesas pagas pela empresa. Ajuda a fechar o mês com mais precisão.", required: false, appliesTo: {}, active: true, sortOrder: 50, customerId: null, startsCompetence: null },
   ];
   const names = ["Estúdio Marina Costa", "Padaria Sol Nascente", "Rocha Engenharia", "Clínica Prado", "Nunes Tecnologia", "Ateliê Reis"];
@@ -170,6 +169,7 @@ const guideView = (g: MockGuide): PortalGuide => {
   return {
     id: g.id, type: g.type, label: g.label, competence: g.competence, amountCents: g.amountCents, dueDate: g.dueDate, barcode: g.barcode,
     paidAt: g.paidAt, publishedAt: g.publishedAt, status: guideStatus(g), file: fileView(file, false), receipt: receipt ? fileView(receipt, false) : null,
+    attachments: (g.attachmentIds ?? []).flatMap((id) => s.files.filter((f) => f.id === id)).map((f) => fileView(f, false)),
   };
 };
 
@@ -546,7 +546,7 @@ export const mockPortalApi: PortalApi = {
     await delay(500);
     const id = uid("gde");
     state().guides.push({
-      id, customerId: input.customerId, fileId: input.fileId, receiptFileId: null, type: input.type, label: input.label ?? null, competence: input.competence,
+      id, customerId: input.customerId, fileId: input.fileId, receiptFileId: null, attachmentIds: input.attachmentIds ?? [], type: input.type, label: input.label ?? null, competence: input.competence,
       amountCents: input.amountCents, dueDate: input.dueDate, barcode: input.barcode?.replace(/\D/g, "") ?? null, paidAt: null, publishedAt: new Date().toISOString(),
     });
     save();

@@ -141,6 +141,12 @@ function GuideSlip({ g, highlighted, onChange }: { g: PortalGuide; highlighted: 
             <FileDown size={16} aria-hidden="true" />
             {copy.pdf}
           </AsyncButton>
+          {g.attachments.map((a) => (
+            <AsyncButton key={a.id} type="button" onClick={() => openSigned(() => api.fileUrl(a.id, true))} className="btn btn-ghost px-4 py-2 text-[0.88rem]" title={a.fileName}>
+              <FileDown size={16} aria-hidden="true" />
+              {g.attachments.length > 1 ? a.fileName : copy.attachments}
+            </AsyncButton>
+          ))}
           {!paid && writable && (
             <button type="button" onClick={() => setDialog(true)} className="btn btn-ghost px-4 py-2 text-[0.88rem]">
               <Check size={16} aria-hidden="true" />

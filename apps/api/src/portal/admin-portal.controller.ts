@@ -442,14 +442,21 @@ export class AdminPortalController {
   @HttpCode(201)
   async createGuide(@Session() session: UserSession, @Body(new ZodPipe(createGuideSchema)) input: CreateGuideInput) {
     const file = await prisma.storedFile.findFirst({
-      where: { id: input.fileId, customerId: input.customerId, kind: 'GUIDE', uploadedAt: { not: null }, guide: null },
+      where: { id: input.fileId, customerId: input.customerId, kind: 'GUIDE', uploadedAt: { not: null }, guide: null, attachmentOfId: null },
       include: { customer: true },
     });
     if (!file) throw new BadRequestException('PDF da guia não encontrado para este cliente.');
+    const attachmentIds = input.attachmentIds ?? [];
+    const attachments = attachmentIds.length
+      ? await prisma.storedFile.count({
+          where: { id: { in: attachmentIds }, customerId: input.customerId, kind: 'GUIDE', uploadedAt: { not: null }, guide: null, attachmentOfId: null },
+        })
+      : 0;
+    if (attachments !== attachmentIds.length) throw new BadRequestException('Algum anexo não foi encontrado para este cliente.');
     const guide = await prisma.$transaction(async (tx) => {
-      // The file follows the guide's competence (retention counts from it).
+      // The files follow the guide's competence (retention counts from it).
       await tx.storedFile.update({ where: { id: file.id }, data: { competence: input.competence } });
-      return tx.taxGuide.create({
+      const created = await tx.taxGuide.create({
         data: {
           customerId: input.customerId,
           type: input.type,
@@ -462,6 +469,15 @@ export class AdminPortalController {
           publishedById: session.user.id,
         },
       });
+      if (attachmentIds.length) {
+        // Same filter as the check above, inside the transaction: two guides never share an attachment.
+        const linked = await tx.storedFile.updateMany({
+          where: { id: { in: attachmentIds }, customerId: input.customerId, kind: 'GUIDE', uploadedAt: { not: null }, guide: null, attachmentOfId: null },
+          data: { attachmentOfId: created.id, competence: input.competence },
+        });
+        if (linked.count !== attachmentIds.length) throw new BadRequestException('Algum anexo não foi encontrado para este cliente.');
+      }
+      return created;
     });
     await sendToCompany(
       file.customer,
@@ -476,22 +492,23 @@ export class AdminPortalController {
 
   @Get('customers/:id/guides')
   async guides(@Param('id') id: string): Promise<AdminGuide[]> {
-    const guides = await prisma.taxGuide.findMany({ where: { customerId: id }, include: { file: true, receipt: true }, orderBy: { dueDate: 'desc' } });
+    const guides = await prisma.taxGuide.findMany({ where: { customerId: id }, include: { file: true, receipt: true, attachments: true }, orderBy: { dueDate: 'desc' } });
     const staff = await prisma.user.findMany({ where: { id: { in: guides.map((g) => g.publishedById).filter((x): x is string => Boolean(x)) } } });
     return guides.map((g) => ({ ...toPortalGuide(g), publishedBy: staff.find((u) => u.id === g.publishedById)?.name ?? null }));
   }
 
-  /** Removes a guide published by mistake (and its PDF). */
+  /** Removes a guide published by mistake (and its PDFs). */
   @Delete('guides/:id')
   @HttpCode(204)
   async deleteGuide(@Param('id') id: string) {
-    const g = await prisma.taxGuide.findUnique({ where: { id }, include: { file: true, receipt: true } });
+    const g = await prisma.taxGuide.findUnique({ where: { id }, include: { file: true, receipt: true, attachments: true } });
     if (!g) throw new NotFoundException();
+    const files = [g.file, ...(g.receipt ? [g.receipt] : []), ...g.attachments];
     await prisma.$transaction([
       prisma.taxGuide.delete({ where: { id } }),
-      prisma.storedFile.deleteMany({ where: { id: { in: [g.fileId, ...(g.receiptFileId ? [g.receiptFileId] : [])] } } }),
+      prisma.storedFile.deleteMany({ where: { id: { in: files.map((f) => f.id) } } }),
     ]);
-    for (const f of [g.file, g.receipt]) if (f) await this.storage.delete(f.storageKey).catch(() => undefined);
+    for (const f of files) await this.storage.delete(f.storageKey).catch(() => undefined);
   }
 
   // ---------- Checklist ----------

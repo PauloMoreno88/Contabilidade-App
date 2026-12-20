@@ -1,5 +1,5 @@
 import { competenceLabel, GUIDE_TYPE_LABELS, REJECTION_REASONS, type GuideType, type RejectionReason } from "@exactra/shared";
-import { brand, paymentAlertCopy, portalCopy as copy, type PaymentAlertReason } from "./copy";
+import { brand, openingCopy, paymentAlertCopy, portalCopy as copy, type PaymentAlertReason } from "./copy";
 import { firstName, formatBRL, formatDay } from "./format";
 import type { PortalMessage } from "./templates/portal";
 
@@ -108,6 +108,8 @@ export type PaymentAlertProps = {
   contractAmountCents?: number;
   paidAmountCents?: number;
   url: string;
+  /** The payment is of an opening bought alone: contractId then holds the opening id. */
+  opening?: boolean;
 };
 /** Internal, to ADMIN_NOTIFY_EMAIL. */
 export const paymentAlertMessage = (p: PaymentAlertProps): PortalMessage => {
@@ -116,10 +118,52 @@ export const paymentAlertMessage = (p: PaymentAlertProps): PortalMessage => {
   const rows: NonNullable<PortalMessage["rows"]> = [];
   if (p.customerName) rows.push([label.customer, p.customerName]);
   if (p.customerEmail) rows.push([label.email, p.customerEmail]);
-  rows.push([label.contract, p.contractId, true], [label.payment, p.paymentId, true]);
+  rows.push([p.opening ? label.opening : label.contract, p.contractId, true], [label.payment, p.paymentId, true]);
   if (p.contractAmountCents !== undefined) rows.push([label.contractAmount, formatBRL(p.contractAmountCents), true]);
   if (p.paidAmountCents !== undefined) rows.push([label.paidAmount, formatBRL(p.paidAmountCents), true]);
   return { subject: `${r.title}: ${p.customerName ?? p.contractId}`, preview: c.preview, title: r.title, lede: r.lede, rows, cta: { label: c.cta, url: p.url }, notes: [c.note] };
+};
+
+export type OpeningNoticeProps = {
+  kind: string;
+  customer: { name: string; email: string; phone: string; document: string };
+  amountCents: number;
+  withPlan: boolean;
+  url: string;
+};
+/** Internal, to ADMIN_NOTIFY_EMAIL, when an opening is paid. */
+export const openingNoticeMessage = (p: OpeningNoticeProps): PortalMessage => {
+  const c = openingCopy.notice;
+  return {
+    subject: c.subject(p.kind, p.customer.name),
+    preview: c.preview,
+    title: c.title,
+    lede: c.lede(p.withPlan),
+    rows: [
+      [c.rows.kind, p.kind],
+      [c.rows.customer, p.customer.name],
+      [c.rows.email, p.customer.email],
+      [c.rows.phone, p.customer.phone, true],
+      [c.rows.document, p.customer.document, true],
+      [c.rows.amount, formatBRL(p.amountCents), true],
+      [c.rows.withPlan, p.withPlan ? c.yes : c.no],
+    ],
+    cta: { label: c.cta, url: p.url },
+  };
+};
+
+export type OpeningPaidProps = { name: string; kind: string; whatsappUrl: string };
+/** To the buyer, when the opening is paid. */
+export const openingPaidMessage = (p: OpeningPaidProps): PortalMessage => {
+  const c = openingCopy.buyer;
+  return {
+    subject: c.subject(p.kind),
+    preview: c.preview,
+    title: c.title,
+    lede: c.lede(firstName(p.name), p.kind),
+    cta: { label: c.cta, url: p.whatsappUrl },
+    notes: [c.note],
+  };
 };
 
 export function portalText(m: PortalMessage, footer: string): string {

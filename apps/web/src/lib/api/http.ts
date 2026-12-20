@@ -6,6 +6,8 @@ import {
   adminCustomersPageSchema,
   adminGuidesSchema,
   adminLeadsPageSchema,
+  adminOpeningsSchema,
+  openingStatusResponseSchema,
   adminMetricsSchema,
   adminMonthPageSchema,
   checklistItemSchema,
@@ -104,6 +106,11 @@ export const httpApi = {
 
   getContractStatus: (contractId: string, token: string) =>
     json(contractStatusResponseSchema, `/contracts/${encodeURIComponent(contractId)}/status`, { query: { token } }),
+
+  getOpeningStatus: (openingId: string, token: string) =>
+    json(openingStatusResponseSchema, `/openings/${encodeURIComponent(openingId)}/status`, { query: { token } }),
+
+  adminOpenings: () => json(adminOpeningsSchema, "/admin/openings", { session: true }),
 
   adminMetrics: () => json(adminMetricsSchema, "/admin/metrics", { session: true }),
 

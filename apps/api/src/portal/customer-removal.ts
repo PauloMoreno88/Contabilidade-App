@@ -49,6 +49,7 @@ export async function deactivateCustomer(id: string, adminId: string) {
   const userIds = await loginsOnlyHere(id, { deactivatedAt: null });
   await prisma.$transaction([
     prisma.customer.update({ where: { id }, data: { deactivatedAt: new Date() } }),
+    prisma.openingOrder.updateMany({ where: { status: 'PENDING_PAYMENT', contract: { customerId: id, source: 'CHECKOUT', status: 'PENDING_PAYMENT' } }, data: { status: 'CANCELED' } }),
     prisma.contract.updateMany({ where: { customerId: id, source: 'CHECKOUT', status: 'PENDING_PAYMENT' }, data: { status: 'CANCELED' } }),
     prisma.user.updateMany({ where: { id: { in: userIds }, OR: [{ banned: false }, { banned: null }] }, data: { banned: true, banReason: DEACTIVATION_BAN, banExpires: null } }),
     prisma.session.deleteMany({ where: { userId: { in: userIds } } }),
@@ -99,6 +100,7 @@ export async function deleteCustomer(id: string, confirmName: string, adminId: s
     if (!(await canDeleteCustomer(id, tx))) throw blocked();
     const files = await tx.storedFile.findMany({ where: { customerId: id }, select: { storageKey: true } });
     await tx.payment.deleteMany({ where: { contract: { customerId: id } } });
+    await tx.openingOrder.deleteMany({ where: { contract: { customerId: id } } });
     await tx.contract.deleteMany({ where: { customerId: id } });
     await tx.emailRecipient.deleteMany({ where: { customerId: id } });
     // Guides point to their files (RESTRICT): removed before the company cascade reaches the files.
