@@ -1,4 +1,4 @@
-import { BillingPeriod, CheckoutProduct, OpeningKind, PaymentMethod, PERIOD_MONTHS, PlanId, StoredPlanId } from "./enums";
+import { BillingPeriod, CheckoutProduct, OpeningKind, PaymentMethod, PaymentPlan, PlanId, StoredPlanId } from "./enums";
 
 /**
  * Prices are in BRL cents. Annual price set by the accountant on 14/12/2026
@@ -10,10 +10,10 @@ export interface PlanConfig {
   id: PlanId;
   name: string;
   tagline: string;
-  /** Price of the one-year contract. */
+  /** Upfront price of the one-year contract (Pix, boleto or card in one payment). */
   annualPriceCents: number;
-  /** Card installments allowed for the annual price. */
-  maxInstallments: number;
+  /** Fixed card installments, advertised as the monthly price (docs/specs/preco-parcelado.md). */
+  installments: { count: number; amountCents: number };
   features: string[];
 }
 
@@ -23,8 +23,8 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     id: "exactra",
     name: "Plano Exactra",
     tagline: "Para prestadores de serviço, profissionais liberais e pequenos negócios",
-    annualPriceCents: 189000, // R$ 1.890,00 upfront; card installments carry the interest
-    maxInstallments: 12,
+    annualPriceCents: 189000, // R$ 1.890,00 upfront
+    installments: { count: 12, amountCents: 16990 }, // 12x R$ 169,90 = R$ 2.038,80, no extra interest for the buyer
     features: [
       "Contabilidade completa",
       "Impostos calculados e guias prontas",
@@ -66,19 +66,25 @@ export function allowedPeriods(_method: PaymentMethod): BillingPeriod[] {
   return [CONTRACT_PERIOD];
 }
 
-/** Total charged now, in cents: the annual price, whatever the payment method. */
+/** Upfront price of the one-year contract, in cents. */
 export function totalPriceCents(plan: PlanId): number {
   return PLANS[plan].annualPriceCents;
 }
 
-/** Annual price split into equal parts, without interest. The buyer pays interest (decision 38): never advertise it as the installment. */
-export function installmentCents(plan: PlanId): number {
-  return Math.round(PLANS[plan].annualPriceCents / PLANS[plan].maxInstallments);
+/** Price of the one-year contract for the chosen payment plan (decision 49). */
+export function planPriceCents(plan: PlanId, paymentPlan: PaymentPlan): number {
+  const p = PLANS[plan];
+  return paymentPlan === "upfront" ? p.annualPriceCents : p.installments.count * p.installments.amountCents;
 }
 
-/** Annual price spread per month, used to show how much is left each month. */
+/** The fixed card installment, the price the site advertises per month (R$ 169,90). */
+export function installmentCents(plan: PlanId): number {
+  return PLANS[plan].installments.amountCents;
+}
+
+/** What the plan costs per month for the customer: the card installment. */
 export function monthlyEquivalentCents(plan: PlanId): number {
-  return Math.round(PLANS[plan].annualPriceCents / PERIOD_MONTHS[CONTRACT_PERIOD]);
+  return installmentCents(plan);
 }
 
 /**
@@ -87,12 +93,16 @@ export function monthlyEquivalentCents(plan: PlanId): number {
  */
 export const OPENING = {
   priceCents: 20990,
-  maxInstallments: 12,
   names: { MEI: "Abertura de MEI", TECNICO: "Abertura de CNPJ técnico" } satisfies Record<OpeningKind, string>,
 } as const;
 
-/** Total charged now for a checkout product. */
-export function checkoutTotalCents(product: CheckoutProduct, plan: PlanId): number {
+/** Total charged now for a checkout product and payment plan. The opening costs the same either way. */
+export function checkoutTotalCents(product: CheckoutProduct, plan: PlanId, paymentPlan: PaymentPlan = "installments"): number {
   if (product === "opening") return OPENING.priceCents;
-  return totalPriceCents(plan) + (product === "plan_opening" ? OPENING.priceCents : 0);
+  return planPriceCents(plan, paymentPlan) + (product === "plan_opening" ? OPENING.priceCents : 0);
+}
+
+/** Card installments offered at Mercado Pago for a purchase: 1 when paid upfront. */
+export function checkoutInstallments(product: CheckoutProduct, paymentPlan: PaymentPlan): number {
+  return product !== "opening" && paymentPlan === "upfront" ? 1 : PLANS.exactra.installments.count;
 }

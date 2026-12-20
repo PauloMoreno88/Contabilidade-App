@@ -7,6 +7,7 @@ import {
   OPENING_KINDS,
   OPENING_STATUSES,
   PAYMENT_METHODS,
+  PAYMENT_PLANS,
   PAYMENT_PROVIDERS,
   PLAN_IDS,
   STORED_PLAN_IDS,
@@ -46,6 +47,8 @@ export const createCheckoutSchema = z.object({
   product: z.enum(CHECKOUT_PRODUCTS).default("plan"),
   /** Required when the product includes the opening. */
   opening: z.enum(OPENING_KINDS).optional(),
+  /** 12 fixed card installments (default) or the lower upfront price. Ignored for the opening alone. */
+  paymentPlan: z.enum(PAYMENT_PLANS).default("installments"),
   plan: z.enum(PLAN_IDS),
   period: z.enum(BILLING_PERIODS),
   method: z.enum(CHECKOUT_PAYMENT_METHODS),

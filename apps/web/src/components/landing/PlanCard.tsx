@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Check, Rocket } from "lucide-react";
-import { CURRENT_PLAN, monthlyEquivalentCents, OPENING, totalPriceCents } from "@exactra/shared";
+import { CURRENT_PLAN, installmentCents, OPENING, totalPriceCents } from "@exactra/shared";
 import { planSection as copy } from "@/config/site";
 import { formatBRL, formatBRLExact } from "@/lib/format";
 
@@ -21,11 +21,12 @@ export function PlanCard() {
             <span className="self-start rounded-full bg-brand px-3 py-[5px] text-[0.8rem] font-bold">{copy.tag}</span>
             <h3 className="mt-[18px] font-serif text-[2.2rem] font-semibold">{plan.name}</h3>
             <p className="mt-2 text-on-navy">{plan.tagline}.</p>
-            <p className="mt-7 font-serif text-[3.6rem] leading-none font-semibold tabular-nums">
-              {formatBRL(totalPriceCents(plan.id))}
-              <small className="font-sans text-[1.05rem] font-medium text-on-navy-faint"> {copy.perYear}</small>
+            <p className="mt-7 flex items-baseline gap-2 whitespace-nowrap">
+              <span className="text-[1.15rem] font-medium text-on-navy">{copy.installmentsPrefix(plan.installments.count)}</span>
+              <span className="font-serif text-[3.2rem] leading-none font-semibold tabular-nums sm:text-[3.6rem]">{formatBRLExact(installmentCents(plan.id))}</span>
             </p>
-            <p className="mt-3 text-[0.92rem] text-on-navy">{copy.upfront(formatBRLExact(monthlyEquivalentCents(plan.id)), plan.maxInstallments)}</p>
+            <p className="mt-1.5 text-[0.95rem] font-medium text-on-navy-faint">{copy.perInstallment}</p>
+            <p className="mt-3 text-[0.92rem] text-on-navy">{copy.upfront(formatBRL(totalPriceCents(plan.id)))}</p>
             <Link href={`/checkout?plan=${plan.id}`} className="btn btn-primary mt-7 w-full">{copy.cta}</Link>
             <a href={copy.simulate.href} className="mt-3.5 text-center text-[0.93rem] font-semibold underline underline-offset-4">
               {copy.simulate.label}

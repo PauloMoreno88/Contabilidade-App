@@ -64,7 +64,8 @@ Entre em `/admin/login` e ative o 2FA em `/admin/seguranca`.
 Feito antes do DNS: só quem tem a URL `onrender.com` vê o preço de teste.
 
 1. Mercado Pago, aba **Produção** dos Webhooks: URL `https://exactra-api….onrender.com/webhooks/mercado-pago`, evento Pagamentos.
-2. PR para a `master` com um commit só: `annualPriceCents: 1000`, marcado `TEMPORARY` (ajuste também `simulator.test.ts`). Espere o deploy da API e do site.
+1a. Mercado Pago, em Seu negócio → Custos (ou "Parcelamento"): **parcelamento sem acréscimo até 12x**, com a taxa por conta da Exactra. Sem isso o cliente paga juros sobre os 12x de R$ 169,90 (`docs/specs/preco-parcelado.md`). A configuração vale para toda a conta.
+2. PR para a `master` com um commit só: `annualPriceCents: 1000` e `installments: { count: 12, amountCents: 100 }`, marcado `TEMPORARY` (ajuste também `simulator.test.ts`). Espere o deploy da API e do site.
 3. Ligue `CHECKOUT_ENABLED=true` na API e `NEXT_PUBLIC_CHECKOUT_ENABLED=true` no site (o site precisa de novo deploy).
 4. Compre com um e-mail de teste identificável (ex.: `financeiro+ensaio@…`), uma vez por forma:
 
@@ -72,7 +73,7 @@ Feito antes do DNS: só quem tem a URL `onrender.com` vê o preço de teste.
 |---|---|---|
 | Pix | contrato `ACTIVE` só depois do webhook; e-mails de boas-vindas e de nova contratação | [ ] |
 | Cartão à vista | idem | [ ] |
-| Cartão parcelado | Mercado Pago oferece 1 ou 2 parcelas; juros por conta do comprador; contrato ativa com o valor sem juros | [ ] |
+| Cartão em 12x | só cartão de crédito, 12 parcelas sugeridas, **sem juros para o comprador** (parcela = preço/12); contrato ativa com o total parcelado | [ ] |
 | Boleto | contrato `PENDING_PAYMENT` até a compensação (1 a 3 dias úteis) | [ ] |
 
 5. No painel do Mercado Pago, reembolso **total** de cada compra paga: o contrato vai para `CANCELED` e a Exactra recebe um alerta, uma vez.

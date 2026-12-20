@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedPeriods, checkoutTotalCents, CURRENT_PLAN, installmentCents, monthlyEquivalentCents, OPENING, planInfo, totalPriceCents } from "./plans.config";
+import { allowedPeriods, checkoutInstallments, checkoutTotalCents, CURRENT_PLAN, installmentCents, monthlyEquivalentCents, OPENING, planInfo, planPriceCents, totalPriceCents } from "./plans.config";
 import { createCheckoutSchema } from "./schemas";
 import { bestRegime, calculateSimulation, estimateRegimes, getRecommendedPlan, recommendPlan, RULES_VERSION, simulatorAnswersSchema } from "./simulator";
 
@@ -57,17 +57,25 @@ describe("plans", () => {
     expect(allowedPeriods("BOLETO")).toEqual(["ANNUAL"]);
   });
 
-  it("charges the annual price, split in up to 12 card installments", () => {
+  it("sells the plan in 12 fixed card installments or for less upfront", () => {
     expect(totalPriceCents("exactra")).toBe(189000);
-    expect(installmentCents("exactra")).toBe(15750);
-    expect(monthlyEquivalentCents("exactra")).toBe(15750);
+    expect(planPriceCents("exactra", "upfront")).toBe(189000);
+    expect(planPriceCents("exactra", "installments")).toBe(203880);
+    expect(installmentCents("exactra")).toBe(16990);
+    expect(monthlyEquivalentCents("exactra")).toBe(16990);
+    expect(checkoutInstallments("plan", "upfront")).toBe(1);
+    expect(checkoutInstallments("plan", "installments")).toBe(12);
+    expect(checkoutInstallments("opening", "upfront")).toBe(12);
   });
 
   it("sells the company opening alone or with the plan, in one payment", () => {
     expect(OPENING.priceCents).toBe(20990);
-    expect(checkoutTotalCents("plan", "exactra")).toBe(189000);
+    expect(checkoutTotalCents("plan", "exactra")).toBe(203880);
+    expect(checkoutTotalCents("plan", "exactra", "upfront")).toBe(189000);
     expect(checkoutTotalCents("opening", "exactra")).toBe(20990);
-    expect(checkoutTotalCents("plan_opening", "exactra")).toBe(209990);
+    expect(checkoutTotalCents("opening", "exactra", "upfront")).toBe(20990);
+    expect(checkoutTotalCents("plan_opening", "exactra")).toBe(224870);
+    expect(checkoutTotalCents("plan_opening", "exactra", "upfront")).toBe(209990);
   });
 
   it("asks for the kind of opening whenever the product includes it", () => {

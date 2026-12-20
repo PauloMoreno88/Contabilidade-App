@@ -353,6 +353,7 @@ describe('customer area (e2e)', () => {
     expect(again.body.contractId).toBe(renew.body.contractId);
     await mpPay(http, renew.body.contractId, { type: 'bank_transfer' });
     const renewed = await prisma.contract.findUniqueOrThrow({ where: { id: renew.body.contractId } });
+    expect(renewed.amountCents).toBe(203880); // the fixed 12x price by default
     expect(renewed).toMatchObject({ customerId, status: 'ACTIVE' });
     expect(renewed.startsAt!.getTime()).toBe(endsAt.getTime());
     // Same login, no new invite.

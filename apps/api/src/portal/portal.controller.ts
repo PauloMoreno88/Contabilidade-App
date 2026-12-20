@@ -33,7 +33,8 @@ import {
   PORTAL_RULES,
   renewInputSchema,
   retentionDeletionDate,
-  totalPriceCents,
+  checkoutInstallments,
+  planPriceCents,
   updateCompanySchema,
   type CreateUploadInput,
   type DocumentsMonth,
@@ -344,6 +345,7 @@ export class PortalController {
       throw new ServiceUnavailableException('Renovação online indisponível no momento.');
     }
     const c = ctx.customer;
+    const paymentPlan = input.paymentPlan ?? 'installments';
     // One renewal at a time: a boleto takes up to 3 business days, and a second payment would add another year.
     // A pending contract blocks until the daily job cancels it, because a boleto can clear after the link expires (decision 39).
     const pending = await prisma.contract.findFirst({
@@ -364,7 +366,7 @@ export class PortalController {
         period: CONTRACT_PERIOD,
         method: input.method,
         provider: 'MERCADO_PAGO',
-        amountCents: totalPriceCents(CURRENT_PLAN.id),
+        amountCents: planPriceCents(CURRENT_PLAN.id, paymentPlan),
         statusToken: randomBytes(24).toString('base64url'),
       },
     });
@@ -372,7 +374,8 @@ export class PortalController {
       const session = await provider.createCheckout({
         reference: contract.id,
         items: [planItem(CURRENT_PLAN.id, contract.period, contract.amountCents)],
-        maxInstallments: CURRENT_PLAN.maxInstallments,
+        installments: checkoutInstallments('plan', paymentPlan),
+        cardOnly: paymentPlan === 'installments',
         customer: { name: c.name, email: c.email },
         successUrl: `${webOrigin()}/checkout/status?contract=${contract.id}&token=${contract.statusToken}`,
         cancelUrl: `${webOrigin()}/app/plano?cancelado=1`,

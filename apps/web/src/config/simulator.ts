@@ -121,7 +121,7 @@ export const simulatorCopy = {
     saving: (value: string) => `No regime certo, a economia pode chegar a ${value} por ano em relação ao regime mais caro para o seu perfil.`,
     close: "No seu faturamento os regimes ficam próximos. O contador pode achar detalhes que mudam esse resultado.",
     netLabel: "Quanto sobra por mês, já pagando a Exactra",
-    netExplain: (fee: string, plan: string) => `Faturamento, menos o imposto estimado, menos ${fee} por mês do ${plan} (o valor anual dividido por 12).`,
+    netExplain: (fee: string, plan: string) => `Faturamento, menos o imposto estimado, menos ${fee} por mês do ${plan} (12x no cartão, sem juros).`,
     planCta: (plan: string) => `Contratar o ${plan}`,
     review: "Revisar com um contador",
     reviewWhatsapp: "Olá! Fiz a simulação no site e queria revisar o resultado com um contador.",
