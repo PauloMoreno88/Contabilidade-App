@@ -1,16 +1,13 @@
 import {
   BarChart3,
   Briefcase,
-  Building2,
   Check,
   FileText,
   MessageSquare,
   PenLine,
   Receipt,
   Rocket,
-  Store,
   User,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import type { SimulatorAnswers } from "@exactra/shared";
@@ -41,9 +38,8 @@ export const simulatorSteps = [
     options: [
       { label: "Prestador de serviços", hint: "Consultoria, agência, TI", icon: Briefcase, value: "servicos" },
       { label: "Profissional liberal", hint: "Saúde, engenharia, direito", icon: PenLine, value: "liberal" },
-      { label: "Comércio", hint: "Loja física ou online", icon: Store, value: "comercio" },
-      { label: "Empresa com equipe", hint: "Já tem funcionários", icon: Building2, value: "empresa" },
-      { label: "Vou abrir meu CNPJ", hint: "Ainda não tenho empresa", icon: Rocket, value: "primeiro-cnpj" },
+      { label: "Abrir CNPJ MEI", hint: "Microempreendedor", icon: Rocket, value: "abrir-mei" },
+      { label: "Abrir CNPJ técnico", hint: "Ainda não tenho empresa", icon: Rocket, value: "abrir-tecnico" },
     ],
   } satisfies ChoiceStep<"profile">,
   {
@@ -64,18 +60,6 @@ export const simulatorSteps = [
   } satisfies ChoiceStep<"hasCnpj">,
   {
     kind: "choice",
-    key: "employees",
-    question: "Tem funcionários?",
-    help: "Sem contar os sócios.",
-    options: [
-      { label: "Nenhum", hint: "Só eu ou os sócios", icon: User, value: "none" },
-      { label: "1 a 3", hint: "Equipe pequena", icon: Users, value: "1-3" },
-      { label: "4 a 10", hint: "Equipe média", icon: Users, value: "4-10" },
-      { label: "Mais de 10", hint: "Equipe grande", icon: Building2, value: "10+" },
-    ],
-  } satisfies ChoiceStep<"employees">,
-  {
-    kind: "choice",
     key: "currentRegime",
     question: "Hoje você trabalha como?",
     help: "Se não souber, tudo bem.",
@@ -84,7 +68,6 @@ export const simulatorSteps = [
       { label: "Autônomo", hint: "Sem CNPJ", icon: User, value: "autonomo" },
       { label: "MEI", hint: "Microempreendedor", icon: Receipt, value: "mei" },
       { label: "Simples Nacional", hint: "Já sou empresa", icon: BarChart3, value: "simples" },
-      { label: "Lucro Presumido", hint: "Já sou empresa", icon: BarChart3, value: "presumido" },
       { label: "Não sei", hint: "A gente descobre", icon: MessageSquare, value: "nao-sei" },
     ],
   } satisfies ChoiceStep<"currentRegime">,
@@ -143,6 +126,12 @@ export const simulatorCopy = {
     review: "Revisar com um contador",
     reviewWhatsapp: "Olá! Fiz a simulação no site e queria revisar o resultado com um contador.",
     restart: "Refazer simulação",
+  },
+  /** Shown to the "abrir CNPJ" profiles, under the result. */
+  opening: {
+    title: (service: string) => `${service} pelo site`,
+    text: (price: string) => `Abrimos o seu CNPJ por ${price}, sozinho ou junto com o plano. As taxas dos órgãos públicos são pagas à parte.`,
+    cta: "Contratar a abertura",
   },
   /** Pre-launch mode (SIMULATOR_SHOWS_ESTIMATE = false): no tax values, a person gets in touch. */
   prelaunch: {

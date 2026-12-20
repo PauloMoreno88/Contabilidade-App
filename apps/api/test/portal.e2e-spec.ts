@@ -239,14 +239,19 @@ describe('customer area (e2e)', () => {
       warnings: [],
     });
 
-    const guide = { customerId, fileId: file.id, type: 'DAS', competence: '2026-10', amountCents: 41250, dueDate: due, barcode: line };
+    const extra = await upload(adminCookie, '/admin', { purpose: 'guide', customerId, fileName: 'Extrato PGDAS-D.pdf', sizeBytes: pdf.length }, pdf);
+    const guide = { customerId, fileId: file.id, attachmentIds: [extra.id], type: 'DAS', competence: '2026-10', amountCents: 41250, dueDate: due, barcode: line };
     await as(adminCookie).post('/admin/guides', { ...guide, amountCents: 41000 }).expect(400);
+    await as(adminCookie).post('/admin/guides', { ...guide, attachmentIds: ['nope'] }).expect(400);
     const { id } = (await as(adminCookie).post('/admin/guides', guide).expect(201)).body;
+    // An extra PDF already published with a guide cannot become a guide of its own.
+    await as(adminCookie).post('/admin/guides', { ...guide, fileId: extra.id, attachmentIds: [] }).expect(400);
     expect(mails()[0].subject).toContain('Nova guia: DAS');
     await as(adminCookie).post('/admin/guides', guide).expect(400); // the same PDF cannot become two guides
 
     const list = portalGuidesSchema.parse((await as(customerCookie).get('/app/guides').expect(200)).body);
-    expect(list.open[0]).toMatchObject({ id, status: 'OPEN', barcode: line, amountCents: 41250 });
+    expect(list.open[0]).toMatchObject({ id, status: 'OPEN', barcode: line, amountCents: 41250, attachments: [{ id: extra.id, fileName: 'Extrato PGDAS-D.pdf' }] });
+    await as(customerCookie).get(`/app/files/${extra.id}/download`).expect(200);
     const home = portalHomeSchema.parse((await as(customerCookie).get('/app/home').expect(200)).body);
     expect(home.guides).toMatchObject({ open: 1, openAmountCents: 41250, nextDueDate: due });
 
@@ -279,8 +284,8 @@ describe('customer area (e2e)', () => {
 
     const detail = adminCustomerDetailSchema.parse((await as(adminCookie).get(`/admin/customers/${customerId}`).expect(200)).body);
     expect(detail.members[0]).toMatchObject({ email: 'marina@cliente.test', activated: true });
-    const folha = detail.checklist.find((i) => i.title.startsWith('Ponto'))!;
-    expect(folha.applies).toBe(false);
+    // The payroll template was turned off (accountant's review, 14/12/2026).
+    expect(detail.checklist.find((i) => i.title.startsWith('Ponto'))).toBeUndefined();
 
     // Extra item just for this company, then turn a template off.
     await as(adminCookie).post('/admin/checklist-items', { title: 'Contrato de aluguel novo', required: true, appliesTo: {}, customerId }).expect(201);

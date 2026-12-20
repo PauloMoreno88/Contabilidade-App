@@ -8,7 +8,11 @@ import { portalCopy } from "@/config/portal";
 const copy = portalCopy.profile;
 export const emptyProfile: CompanyProfile = { activity: "servicos", hasEmployees: false, banks: [] };
 
-/** Company profile form (onboarding and "Empresa e acesso"). Controlled: the parent saves. */
+/**
+ * Company profile form (onboarding and "Empresa e acesso"). Controlled: the parent saves.
+ * No employees or invoice questions since the accountant's review of 10/12/2026: the
+ * stored values are kept as they are (docs/specs/ajustes-contador.md).
+ */
 export function ProfileFields({ value, onChange }: { value: CompanyProfile; onChange: (p: CompanyProfile) => void }) {
   const [bank, setBank] = useState("");
   const set = (p: Partial<CompanyProfile>) => onChange({ ...value, ...p });
@@ -36,17 +40,6 @@ export function ProfileFields({ value, onChange }: { value: CompanyProfile; onCh
         </div>
       </fieldset>
 
-      <fieldset>
-        <legend className="mb-2 text-[0.92rem] font-semibold">{copy.employees}</legend>
-        <div className="inline-flex rounded-full bg-surface-2 p-1">
-          {([true, false] as const).map((v) => (
-            <label key={String(v)} className="cursor-pointer rounded-full px-5 py-2 text-[0.9rem] font-medium text-muted has-[:checked]:bg-surface has-[:checked]:text-ink has-[:checked]:shadow-[0_1px_2px_rgba(15,33,51,0.12)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand">
-              <input type="radio" name="employees" checked={value.hasEmployees === v} onChange={() => set({ hasEmployees: v })} className="sr-only" />
-              {v ? copy.yes : copy.no}
-            </label>
-          ))}
-        </div>
-      </fieldset>
 
       <div>
         <label htmlFor="bank" className="mb-1 block text-[0.92rem] font-semibold">{copy.banks}</label>
@@ -79,18 +72,6 @@ export function ProfileFields({ value, onChange }: { value: CompanyProfile; onCh
             ))}
           </ul>
         )}
-      </div>
-
-      <div>
-        <label htmlFor="invoiceSystem" className="mb-2 block text-[0.92rem] font-semibold">{copy.invoiceSystem}</label>
-        <input
-          id="invoiceSystem"
-          value={value.invoiceSystem ?? ""}
-          maxLength={120}
-          placeholder={copy.invoicePlaceholder}
-          onChange={(e) => set({ invoiceSystem: e.target.value || undefined })}
-          className="field-input bg-surface"
-        />
       </div>
     </div>
   );

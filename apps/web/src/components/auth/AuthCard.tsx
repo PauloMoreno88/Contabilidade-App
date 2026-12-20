@@ -1,4 +1,5 @@
 import { Brand } from "@/components/landing/Brand";
+import { PasswordInput } from "./PasswordInput";
 
 /** Centered card used by sign-in, 2FA, password and activation screens. */
 export function AuthCard({ title, lede, children }: { title: string; lede?: string; children: React.ReactNode }) {
@@ -22,7 +23,7 @@ export function Field({ id, label, hint, ...rest }: { id: string; label: string;
   return (
     <div className="mb-4">
       <label htmlFor={id} className="mb-1.5 block text-[0.82rem] text-muted">{label}</label>
-      <input id={id} name={id} className="field-input" {...rest} />
+      {rest.type === "password" ? <PasswordInput id={id} name={id} className="field-input" {...rest} /> : <input id={id} name={id} className="field-input" {...rest} />}
       {hint && <p className="mt-1 text-[0.78rem] text-faint">{hint}</p>}
     </div>
   );

@@ -356,6 +356,8 @@ export const portalGuideSchema = z.object({
   publishedAt: z.string(),
   file: portalFileSchema,
   receipt: portalFileSchema.nullable(),
+  /** Extra PDFs published with the guide (calculation statement and the like). */
+  attachments: z.array(portalFileSchema).default([]),
 });
 export type PortalGuide = z.infer<typeof portalGuideSchema>;
 
@@ -491,10 +493,14 @@ export const guideParseResultSchema = z.object({
 export type GuideParseResult = z.infer<typeof guideParseResultSchema>;
 
 /** POST /admin/guides. A line is optional, but when present it must be valid and carry the same amount. */
+export const MAX_GUIDE_ATTACHMENTS = 10;
+
 export const createGuideSchema = z
   .object({
     customerId: z.string(),
     fileId: z.string(),
+    /** Optional extra PDFs, uploaded like the guide's own (purpose "guide"). */
+    attachmentIds: z.array(z.string()).max(MAX_GUIDE_ATTACHMENTS).optional(),
     type: z.enum(GUIDE_TYPES),
     label: z.string().trim().max(80).optional(),
     competence: competenceSchema,
@@ -503,6 +509,10 @@ export const createGuideSchema = z
     barcode: z.string().max(80).optional(),
   })
   .superRefine((g, ctx) => {
+    const ids = g.attachmentIds ?? [];
+    if (new Set(ids).size !== ids.length || ids.includes(g.fileId)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["attachmentIds"], message: "Anexo repetido" });
+    }
     if (!g.barcode) return;
     const info = parseBarcodeLine(g.barcode);
     if (!info?.valid) {

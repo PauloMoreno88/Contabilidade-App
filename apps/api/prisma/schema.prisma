@@ -168,6 +168,18 @@ enum ContractStatus {
   EXPIRED
 }
 
+/// Company opening sold on the site (docs/specs/abertura-online.md).
+enum OpeningKind {
+  MEI
+  TECNICO
+}
+
+enum OpeningStatus {
+  PENDING_PAYMENT
+  PAID
+  CANCELED
+}
+
 enum ContractSource {
   CHECKOUT
   MANUAL
@@ -191,6 +203,7 @@ model Lead {
   consentAt    DateTime
   createdAt    DateTime   @default(now())
   customers    Customer[]
+  openings     OpeningOrder[]
 
   @@index([createdAt])
 }
@@ -245,6 +258,8 @@ model Contract {
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
   payments             Payment[]
+  /// The company opening bought in the same payment (amountCents then includes it).
+  opening              OpeningOrder?
 
   @@index([status])
   @@index([endsAt])
@@ -262,6 +277,35 @@ model Payment {
   createdAt             DateTime      @default(now())
 
   @@index([contractId])
+}
+
+/// Company opening bought on the site. Alone it creates no customer and no contract (no customer area);
+/// with the plan it hangs on the contract and follows its payment.
+model OpeningOrder {
+  id                      String            @id @default(cuid())
+  kind                    OpeningKind
+  amountCents             Int
+  status                  OpeningStatus     @default(PENDING_PAYMENT)
+  method                  PaymentMethod
+  provider                PaymentProviderId @default(MERCADO_PAGO)
+  name                    String
+  email                   String
+  phone                   String
+  document                String
+  consentAt               DateTime
+  leadId                  String?
+  lead                    Lead?             @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  contractId              String?           @unique
+  contract                Contract?         @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  statusToken             String            @unique
+  /// Only when bought alone: with the plan, the contract holds the preference and the payment.
+  mercadoPagoPreferenceId String?           @unique
+  mercadoPagoPaymentId    String?           @unique
+  paidAt                  DateTime?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+
+  @@index([status, createdAt])
 }
 
 model WebhookEvent {
@@ -333,8 +377,12 @@ model StoredFile {
   createdAt    DateTime         @default(now())
   guide        TaxGuide?        @relation("GuideFile")
   receiptOf    TaxGuide?        @relation("GuideReceipt")
+  /// Extra PDF published with a guide ("informação adicional", optional, several per guide).
+  attachmentOfId String?
+  attachmentOf TaxGuide?        @relation("GuideAttachments", fields: [attachmentOfId], references: [id], onDelete: SetNull)
 
   @@index([customerId, competence])
+  @@index([attachmentOfId])
   @@index([uploadedAt])
 }
 
@@ -418,6 +466,7 @@ model TaxGuide {
   paidAt        DateTime?
   receiptFileId String?     @unique
   receipt       StoredFile? @relation("GuideReceipt", fields: [receiptFileId], references: [id], onDelete: SetNull)
+  attachments   StoredFile[] @relation("GuideAttachments")
   publishedById String?
   publishedAt   DateTime    @default(now())
 

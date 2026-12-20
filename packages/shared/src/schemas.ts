@@ -1,5 +1,16 @@
 import { z } from "zod";
-import { BILLING_PERIODS, CHECKOUT_PAYMENT_METHODS, CONTRACT_STATUSES, PAYMENT_METHODS, PAYMENT_PROVIDERS, PLAN_IDS, STORED_PLAN_IDS } from "./enums";
+import {
+  BILLING_PERIODS,
+  CHECKOUT_PAYMENT_METHODS,
+  CHECKOUT_PRODUCTS,
+  CONTRACT_STATUSES,
+  OPENING_KINDS,
+  OPENING_STATUSES,
+  PAYMENT_METHODS,
+  PAYMENT_PROVIDERS,
+  PLAN_IDS,
+  STORED_PLAN_IDS,
+} from "./enums";
 import { simulatorAnswersSchema, simulatorResultSchema } from "./simulator";
 import { isValidTaxId } from "./tax-id";
 
@@ -31,6 +42,10 @@ export type CreateLeadResponse = z.infer<typeof createLeadResponseSchema>;
 
 /** POST /checkout/sessions */
 export const createCheckoutSchema = z.object({
+  /** "opening" sells only the company opening (no contract, no customer area); "plan_opening" sells both in one payment. */
+  product: z.enum(CHECKOUT_PRODUCTS).default("plan"),
+  /** Required when the product includes the opening. */
+  opening: z.enum(OPENING_KINDS).optional(),
   plan: z.enum(PLAN_IDS),
   period: z.enum(BILLING_PERIODS),
   method: z.enum(CHECKOUT_PAYMENT_METHODS),
@@ -42,11 +57,16 @@ export const createCheckoutSchema = z.object({
   }),
   leadId: z.string().optional(),
   consent: z.literal(true),
-});
-export type CreateCheckoutInput = z.infer<typeof createCheckoutSchema>;
+}).refine((c) => c.product === "plan" || c.opening, { path: ["opening"], message: "Escolha o tipo de abertura" });
+export type CreateCheckoutInput = z.input<typeof createCheckoutSchema>;
+/** The body after validation (product defaulted), as the API reads it. */
+export type CreateCheckoutData = z.infer<typeof createCheckoutSchema>;
 
 export const checkoutResponseSchema = z.object({
-  contractId: z.string(),
+  /** null when only the opening was bought. */
+  contractId: z.string().nullable(),
+  /** Set when the purchase includes the opening. */
+  openingId: z.string().nullable().default(null),
   checkoutUrl: z.string().url(),
   statusToken: z.string(),
 });
@@ -60,8 +80,38 @@ export const contractStatusResponseSchema = z.object({
   provider: z.enum(PAYMENT_PROVIDERS).default("STRIPE"),
   plan: z.enum(STORED_PLAN_IDS),
   period: z.enum(BILLING_PERIODS),
+  /** The company opening bought with the plan, if any. */
+  opening: z.object({ kind: z.enum(OPENING_KINDS), status: z.enum(OPENING_STATUSES) }).nullable().default(null),
 });
 export type ContractStatusResponse = z.infer<typeof contractStatusResponseSchema>;
+
+/** GET /openings/:id/status?token=... (only the opening was bought) */
+export const openingStatusResponseSchema = z.object({
+  openingId: z.string(),
+  kind: z.enum(OPENING_KINDS),
+  status: z.enum(OPENING_STATUSES),
+  method: z.enum(PAYMENT_METHODS),
+});
+export type OpeningStatusResponse = z.infer<typeof openingStatusResponseSchema>;
+
+/** Row of GET /admin/openings */
+export const adminOpeningRowSchema = z.object({
+  id: z.string(),
+  kind: z.enum(OPENING_KINDS),
+  status: z.enum(OPENING_STATUSES),
+  method: z.enum(PAYMENT_METHODS),
+  amountCents: z.number().int(),
+  name: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  document: z.string(),
+  /** Set when the opening was bought with the plan. */
+  contractId: z.string().nullable(),
+  paidAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type AdminOpeningRow = z.infer<typeof adminOpeningRowSchema>;
+export const adminOpeningsSchema = z.array(adminOpeningRowSchema);
 
 /** GET /admin/metrics */
 export const adminMetricsSchema = z.object({

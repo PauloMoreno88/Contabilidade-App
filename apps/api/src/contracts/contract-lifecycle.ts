@@ -48,6 +48,11 @@ export async function applyPaymentEvent(tx: Prisma.TransactionClient, ev: Paymen
           },
         },
       });
+      // An opening bought with the plan is paid by the same payment.
+      await tx.openingOrder.updateMany({
+        where: { contractId: c.id, status: 'PENDING_PAYMENT' },
+        data: { status: 'PAID', paidAt: now, method: ev.method ?? c.method },
+      });
       return c.id;
     }
 
@@ -56,8 +61,33 @@ export async function applyPaymentEvent(tx: Prisma.TransactionClient, ev: Paymen
         where: { id: ev.contractId, status: { in: ['PENDING_PAYMENT', 'ACTIVE', 'PAST_DUE'] } },
         data: { status: 'CANCELED' },
       });
+      await tx.openingOrder.updateMany({ where: { contractId: ev.contractId, status: { not: 'CANCELED' } }, data: { status: 'CANCELED' } });
       return null;
 
+    case 'payment.attention':
+      return null;
+  }
+}
+
+/**
+ * Applies a verified payment event to an opening bought alone (PENDING_PAYMENT → PAID → CANCELED).
+ * Same transaction as the WebhookEvent. Returns the opening id when it has just been paid (to send the e-mails).
+ */
+export async function applyOpeningEvent(tx: Prisma.TransactionClient, openingId: string, ev: PaymentEvent): Promise<string | null> {
+  switch (ev.type) {
+    case 'prepaid.paid': {
+      const { count } = await tx.openingOrder.updateMany({
+        where: { id: openingId, status: 'PENDING_PAYMENT', provider: ev.provider, amountCents: ev.amountCents, contractId: null },
+        data: { status: 'PAID', paidAt: new Date(), mercadoPagoPaymentId: ev.mercadoPagoPaymentId, ...(ev.method && { method: ev.method }) },
+      });
+      return count ? openingId : null;
+    }
+    case 'payment.reversed':
+      await tx.openingOrder.updateMany({
+        where: { id: openingId, mercadoPagoPaymentId: ev.mercadoPagoPaymentId, status: { not: 'CANCELED' } },
+        data: { status: 'CANCELED' },
+      });
+      return null;
     case 'payment.attention':
       return null;
   }

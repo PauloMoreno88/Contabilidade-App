@@ -3,10 +3,10 @@ import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
 import type { Request } from 'express';
 import { prisma } from '../db.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import type { PaymentEvent, VerifiedWebhook } from '../payments/payment-provider.js';
+import { parseOpeningRef, type PaymentEvent, type VerifiedWebhook } from '../payments/payment-provider.js';
 import { InvalidMercadoPagoNotification, MercadoPagoProvider } from '../payments/mercado-pago.provider.js';
-import { notifyActivation, sendPaymentAlert, type PaymentAlert } from '../notifications.js';
-import { applyPaymentEvent } from './contract-lifecycle.js';
+import { notifyActivation, notifyOpeningPaid, sendPaymentAlert, type PaymentAlert } from '../notifications.js';
+import { applyOpeningEvent, applyPaymentEvent } from './contract-lifecycle.js';
 
 @AllowAnonymous()
 @Controller('webhooks')
@@ -32,7 +32,8 @@ export class WebhookController {
   }
 
   private async process(hook: VerifiedWebhook) {
-    const { apply, alert } = hook.event ? await this.review(hook.event) : { apply: false, alert: null };
+    const openingId = hook.event ? parseOpeningRef(hook.event.contractId) : null;
+    const { apply, alert } = !hook.event ? { apply: false, alert: null } : openingId ? await this.reviewOpening(openingId, hook.event) : await this.review(hook.event);
     // Recording the event and applying it share one transaction: a duplicate delivery skips on the
     // unique eventId and changes nothing;
     // a failure rolls back so Mercado Pago retries.
@@ -41,12 +42,39 @@ export class WebhookController {
         data: { eventId: hook.id, type: hook.type, payload: hook.payload as Prisma.InputJsonObject },
         skipDuplicates: true,
       });
-      if (count === 0) return { duplicate: true, activated: null };
-      return { duplicate: false, activated: apply ? await applyPaymentEvent(tx, hook.event!) : null };
+      if (count === 0) return { duplicate: true, activated: null, openingPaid: null };
+      if (!apply) return { duplicate: false, activated: null, openingPaid: null };
+      if (openingId) {
+        const openingPaid = await applyOpeningEvent(tx, openingId, hook.event!);
+        // Reviewed as payable, but another payment got there first (two approved almost together): warn a person.
+        const lostRace = !openingPaid && hook.event!.type === 'prepaid.paid';
+        return { duplicate: false, activated: null, openingPaid, lostRace };
+      }
+      const activated = await applyPaymentEvent(tx, hook.event!);
+      const opening = activated ? await tx.openingOrder.findUnique({ where: { contractId: activated }, select: { id: true } }) : null;
+      return { duplicate: false, activated, openingPaid: opening?.id ?? null };
     });
     if (result.activated) await notifyActivation(result.activated);
+    if (result.openingPaid) await notifyOpeningPaid(result.openingPaid);
     if (alert && !result.duplicate) await sendPaymentAlert(alert);
+    if ('lostRace' in result && result.lostRace && hook.event?.type === 'prepaid.paid') {
+      await sendPaymentAlert({ reason: 'PAYMENT_NOT_NEEDED', contractId: hook.event.contractId, paymentId: hook.event.mercadoPagoPaymentId, amountCents: hook.event.amountCents });
+    }
     return result.duplicate ? { received: true, duplicate: true } : { received: true };
+  }
+
+  /** Same as review, for an opening bought alone. */
+  private async reviewOpening(openingId: string, ev: PaymentEvent): Promise<{ apply: boolean; alert: PaymentAlert | null }> {
+    const base = { contractId: ev.contractId, paymentId: ev.mercadoPagoPaymentId };
+    if (ev.type === 'payment.attention') return { apply: false, alert: { reason: ev.reason, ...base } };
+    const order = await prisma.openingOrder.findFirst({ where: { id: openingId, contractId: null } });
+    if (ev.type === 'payment.reversed') {
+      const paid = order?.mercadoPagoPaymentId === ev.mercadoPagoPaymentId;
+      return { apply: paid, alert: { reason: paid ? ev.reason : 'REVERSAL_NOT_APPLIED', ...base } };
+    }
+    const matches = order?.provider === ev.provider && order.amountCents === ev.amountCents;
+    const reason = !matches ? 'PAYMENT_MISMATCH' : order.status !== 'PENDING_PAYMENT' ? 'PAYMENT_NOT_NEEDED' : null;
+    return { apply: !reason, alert: reason && { reason, ...base, amountCents: ev.amountCents } };
   }
 
   /** Decides whether an event may change the contract, and whether the Exactra team must look at it. */

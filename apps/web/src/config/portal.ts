@@ -105,6 +105,7 @@ export const portalCopy = {
     copyHint: "Cole no app do banco, em Pagar boleto ou Pagar conta.",
     noBarcode: "Pague pelo PDF: abra a guia e use o código de barras ou o QR Code do documento.",
     pdf: "Abrir PDF",
+    attachments: "Informação adicional",
     paid: "Já paguei",
     paidOn: (date: string) => `Marcada como paga em ${date}`,
     undo: "Desfazer",
@@ -186,15 +187,10 @@ export const portalCopy = {
       comercio: { label: "Vende produtos", text: "Loja, e-commerce, revenda…" },
       ambos: { label: "Os dois", text: "Serviços e venda de produtos" },
     } satisfies Record<Activity, { label: string; text: string }>,
-    employees: "Tem funcionários registrados?",
-    yes: "Sim",
-    no: "Não",
     banks: "Bancos da empresa",
     banksHint: "Um por vez. Pedimos o extrato de cada um todo mês.",
     addBank: "Adicionar",
     removeBank: (bank: string) => `Remover ${bank}`,
-    invoiceSystem: "Onde você emite nota fiscal (opcional)",
-    invoicePlaceholder: "Ex.: site da prefeitura, Emissor Nacional",
   },
 
   onboarding: {

@@ -1,5 +1,7 @@
 /** Sign-in, password and activation screens: one entrance (/entrar) for customers and the Exactra team. */
 export const authCopy = {
+  showPassword: "Mostrar senha",
+  hidePassword: "Esconder senha",
   login: {
     title: "Entrar na Exactra",
     lede: "Área do cliente e painel da equipe.",

@@ -4,12 +4,12 @@ import { Loading } from "@/components/common/Loading";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { CalendarDays, CheckSquare, FileText, Mail, ShieldAlert, ShieldCheck, UserRoundSearch, Users } from "lucide-react";
+import { CalendarDays, CheckSquare, FileText, Mail, Rocket, ShieldAlert, ShieldCheck, UserRoundSearch, Users } from "lucide-react";
 import { adminCopy } from "@/config/admin";
 import { authClient } from "@/lib/auth";
 import { WorkspaceShell } from "@/components/common/WorkspaceShell";
 
-const navIcons = { "/admin/emails": Mail, "/admin/mes": CalendarDays, "/admin/clientes": Users, "/admin": FileText, "/admin/leads": UserRoundSearch, "/admin/checklist": CheckSquare, "/admin/seguranca": ShieldCheck };
+const navIcons = { "/admin/emails": Mail, "/admin/mes": CalendarDays, "/admin/clientes": Users, "/admin": FileText, "/admin/leads": UserRoundSearch, "/admin/aberturas": Rocket, "/admin/checklist": CheckSquare, "/admin/seguranca": ShieldCheck };
 
 type AdminUser = { name: string; email: string; role?: string | null; twoFactorEnabled?: boolean | null };
 const SessionContext = createContext<{ user: AdminUser; reload: () => Promise<void> } | null>(null);

@@ -19,11 +19,17 @@ export const SIMULATOR_DISCLAIMER =
  */
 export const SIMULATOR_SHOWS_ESTIMATE = false;
 
+/**
+ * The site offers fewer options since the accountant's review of 10/12/2026
+ * (docs/specs/ajustes-contador.md): no commerce, team or "first CNPJ" profile, no
+ * employees step and no Lucro Presumido. The schema still takes those values because
+ * stored leads carry them.
+ */
 export const simulatorAnswersSchema = z.object({
-  profile: z.enum(["servicos", "liberal", "comercio", "empresa", "primeiro-cnpj"]),
+  profile: z.enum(["servicos", "liberal", "abrir-mei", "abrir-tecnico", "comercio", "empresa", "primeiro-cnpj"]),
   monthlyRevenue: z.number().min(0).max(10_000_000),
   hasCnpj: z.boolean(),
-  employees: z.enum(["none", "1-3", "4-10", "10+"]),
+  employees: z.enum(["none", "1-3", "4-10", "10+"]).optional(),
   currentRegime: z.enum(["clt", "autonomo", "mei", "simples", "presumido", "nao-sei"]),
 });
 export type SimulatorAnswers = z.infer<typeof simulatorAnswersSchema>;
@@ -74,7 +80,7 @@ export function estimateRegimes(a: SimulatorAnswers): RegimeEstimate[] {
   const services = a.profile !== "comercio";
   const meiApplicable =
     a.monthlyRevenue * 12 <= MEI_ANNUAL_LIMIT &&
-    (a.employees === "none" || a.employees === "1-3") &&
+    (a.employees === undefined || a.employees === "none" || a.employees === "1-3") &&
     a.profile !== "liberal" &&
     a.profile !== "empresa";
   const at = (rate: number) => Math.round(revenueCents * rate);

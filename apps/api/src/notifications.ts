@@ -1,9 +1,18 @@
 import { Logger } from '@nestjs/common';
-import { renderExpiryReminderEmail, renderNewContractNotice, renderPaymentAlertEmail, renderWelcomeEmail, type PaymentAlertReason } from '@exactra/emails';
-import { PORTAL_RULES } from '@exactra/shared';
+import {
+  renderExpiryReminderEmail,
+  renderNewContractNotice,
+  renderOpeningNoticeEmail,
+  renderOpeningPaidEmail,
+  renderPaymentAlertEmail,
+  renderWelcomeEmail,
+  type PaymentAlertReason,
+} from '@exactra/emails';
+import { OPENING, PORTAL_RULES, whatsappLink } from '@exactra/shared';
 import { prisma } from './db.js';
 import { sendEmail } from './email.js';
 import type { Contract, Customer } from './generated/prisma/client.js';
+import { parseOpeningRef } from './payments/payment-provider.js';
 import { createInvite, ensurePortalUser, isActivated } from './portal/invites.js';
 import { webOrigin } from './web-origin.js';
 
@@ -88,6 +97,25 @@ export async function sendPaymentAlert({ reason, contractId, paymentId, amountCe
   log.warn(`Payment alert ${reason}: contract ${contractId}, payment ${paymentId}`);
   if (!process.env.ADMIN_NOTIFY_EMAIL) return;
   try {
+    const openingId = parseOpeningRef(contractId);
+    if (openingId) {
+      const order = await prisma.openingOrder.findUnique({ where: { id: openingId } });
+      await sendEmail({
+        to: process.env.ADMIN_NOTIFY_EMAIL,
+        ...(await renderPaymentAlertEmail({
+          reason,
+          paymentId,
+          contractId: openingId,
+          opening: true,
+          customerName: order?.name,
+          customerEmail: order?.email,
+          contractAmountCents: order?.amountCents,
+          paidAmountCents: amountCents,
+          url: `${webOrigin()}/admin/aberturas`,
+        })),
+      });
+      return;
+    }
     const contract = await prisma.contract.findUnique({ where: { id: contractId }, include: { customer: true } });
     await sendEmail({
       to: process.env.ADMIN_NOTIFY_EMAIL,
@@ -106,6 +134,41 @@ export async function sendPaymentAlert({ reason, contractId, paymentId, amountCe
     log.error(`Payment alert e-mail failed for contract ${contractId}`, err as Error);
   }
 }
+
+/**
+ * An opening was paid (alone or with the plan): the buyer learns the team will call, the team gets the contact.
+ * Never throws: the payment is already recorded. The two sends are independent.
+ */
+export async function notifyOpeningPaid(openingId: string): Promise<void> {
+  const order = await prisma.openingOrder.findUnique({ where: { id: openingId } }).catch((err) => {
+    log.error(`Opening e-mails skipped, opening ${openingId} not loaded`, err as Error);
+    return null;
+  });
+  if (!order) return;
+  const kind = OPENING.names[order.kind];
+  try {
+    await sendEmail({ to: order.email, ...(await renderOpeningPaidEmail({ name: order.name, kind, whatsappUrl: whatsappLink(openingWhatsapp) })) });
+  } catch (err) {
+    log.error(`Buyer e-mail failed for opening ${openingId}`, err as Error);
+  }
+  if (!process.env.ADMIN_NOTIFY_EMAIL) return;
+  try {
+    await sendEmail({
+      to: process.env.ADMIN_NOTIFY_EMAIL,
+      ...(await renderOpeningNoticeEmail({
+        kind,
+        customer: { name: order.name, email: order.email, phone: order.phone, document: order.document },
+        amountCents: order.amountCents,
+        withPlan: Boolean(order.contractId),
+        url: `${webOrigin()}/admin/aberturas`,
+      })),
+    });
+  } catch (err) {
+    log.error(`Internal notice e-mail failed for opening ${openingId}`, err as Error);
+  }
+}
+
+const openingWhatsapp = 'Olá! Paguei a abertura pelo site e quero começar.';
 
 /** Pix/boleto do not renew by themselves: remind the customer before the prepaid period ends. */
 export async function sendExpiryNotice(c: Contract & { customer: Customer }): Promise<void> {

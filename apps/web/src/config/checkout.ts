@@ -1,4 +1,4 @@
-import type { BillingPeriod, PaymentMethod } from "@exactra/shared";
+import type { BillingPeriod, CheckoutProduct, OpeningKind, OpeningStatus, PaymentMethod } from "@exactra/shared";
 
 /** Online checkout is on only when NEXT_PUBLIC_CHECKOUT_ENABLED=true (see .env.example). */
 export const CHECKOUT_ENABLED = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true";
@@ -21,8 +21,25 @@ export const periodLabels: Record<BillingPeriod, string> = {
   ANNUAL: "12 meses",
 };
 
+/** ?produto= in links (landing card, simulator) → checkout product. */
+export const productParams: Record<string, CheckoutProduct> = { abertura: "opening", "abertura-plano": "plan_opening", plano: "plan" };
+
 export const checkoutCopy = {
   title: "Contratar a Exactra",
+  productTitle: "O que você quer contratar",
+  products: {
+    plan: { label: "Plano Exactra", hint: "Contabilidade completa por 12 meses" },
+    plan_opening: { label: "Abertura + Plano Exactra", hint: "Abrimos o seu CNPJ e cuidamos da contabilidade por 12 meses" },
+    opening: { label: "Só a abertura", hint: "Abrimos o seu CNPJ. O plano você contrata depois, se quiser" },
+  } satisfies Record<CheckoutProduct, { label: string; hint: string }>,
+  openingTitle: "Tipo de abertura",
+  openingKinds: {
+    MEI: { label: "MEI", hint: "Microempreendedor individual" },
+    TECNICO: { label: "CNPJ técnico", hint: "Empresa para profissional de serviço técnico ou liberal" },
+  } satisfies Record<OpeningKind, { label: string; hint: string }>,
+  openingNote: "As taxas cobradas por órgãos públicos na abertura (Junta Comercial, prefeitura e outros) são pagas à parte.",
+  openingOnlyNote: "Pagamento único. Você pode desistir em até 7 dias após a contratação, com reembolso integral.",
+  oneOff: "pagamento único",
   /** Mercado Pago failure back_url: /checkout?cancelado=1 */
   canceled: {
     title: "Pagamento não concluído",
@@ -58,6 +75,7 @@ export const checkoutCopy = {
     phone: "Informe um WhatsApp com DDD.",
     document: "Informe um CPF ou CNPJ válido.",
     consent: "Precisamos do seu consentimento para continuar.",
+    opening: "Escolha o tipo de abertura.",
     request: "Não foi possível abrir o pagamento agora. Tente de novo em instantes.",
   },
   disabled: {
@@ -65,6 +83,22 @@ export const checkoutCopy = {
     text: "Enquanto isso, fale com a gente pelo WhatsApp e contrate com o nosso time.",
     cta: "Contratar pelo WhatsApp",
     whatsappText: (plan: string) => `Olá! Quero contratar o ${plan}.`,
+  },
+};
+
+/** Status page of an opening bought alone (/checkout/status?opening=&token=). */
+export const openingStatusCopy: Record<OpeningStatus, { title: string; text: string }> = {
+  PENDING_PAYMENT: {
+    title: "Aguardando confirmação",
+    text: "Assim que o Mercado Pago confirmar o pagamento, você recebe um e-mail e nosso time chama você no WhatsApp. No boleto, a confirmação leva de 1 a 3 dias úteis.",
+  },
+  PAID: {
+    title: "Pagamento confirmado",
+    text: "Recebemos o pagamento da abertura. Em até 1 dia útil, nosso time chama você no WhatsApp para pedir os documentos e começar.",
+  },
+  CANCELED: {
+    title: "O pagamento não foi concluído",
+    text: "Este pedido foi cancelado. Você pode tentar de novo ou falar com a gente pelo WhatsApp.",
   },
 };
 
@@ -108,5 +142,6 @@ export const statusCopy = {
   summary: (plan: string, period: string, method: string) => `${plan}, ${period.toLowerCase()}, ${method.toLowerCase()}`,
   whatsapp: "Falar no WhatsApp",
   whatsappText: "Olá! Acabei de contratar a Exactra.",
+  openingWhatsappText: "Olá! Paguei a abertura pelo site e quero começar.",
   home: "Voltar para o site",
 };

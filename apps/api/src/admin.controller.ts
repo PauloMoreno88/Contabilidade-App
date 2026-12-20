@@ -6,6 +6,7 @@ import {
   adminContractsQuerySchema,
   adminLeadsPageSchema,
   adminLeadsQuerySchema,
+  type AdminOpeningRow,
   type AdminContractDetail,
   type AdminContractRow,
   type AdminContractsPage,
@@ -169,5 +170,29 @@ export class AdminController {
       prisma.lead.count({ where }),
     ]);
     return toJson(adminLeadsPageSchema, { items, total, page: f.page, pageSize: f.pageSize });
+  }
+
+  /** Company openings bought on the site: paid first (the team calls them), then the pending ones. */
+  @Get('openings')
+  async openings(): Promise<AdminOpeningRow[]> {
+    const rows = await prisma.openingOrder.findMany({
+      where: { status: { in: ['PAID', 'PENDING_PAYMENT'] } },
+      orderBy: [{ status: 'desc' }, { createdAt: 'desc' }],
+      take: 200,
+    });
+    return rows.map((o) => ({
+      id: o.id,
+      kind: o.kind,
+      status: o.status,
+      method: o.method,
+      amountCents: o.amountCents,
+      name: o.name,
+      email: o.email,
+      phone: o.phone,
+      document: o.document,
+      contractId: o.contractId,
+      paidAt: o.paidAt?.toISOString() ?? null,
+      createdAt: o.createdAt.toISOString(),
+    }));
   }
 }

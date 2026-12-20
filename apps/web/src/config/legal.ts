@@ -16,13 +16,13 @@ const company = `${exactra.legalName}, CNPJ ${exactra.cnpj}, com sede na ${conta
 
 export const privacyPolicy: LegalDoc = {
   title: "Política de privacidade",
-  updatedAt: "11/11/2026",
+  updatedAt: "14/12/2026",
   intro: `Esta política explica quais dados pessoais a Exactra Contabilidade (${company}) coleta no site, para que usa e quais são os seus direitos, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).`,
   sections: [
     {
       title: "Quais dados coletamos",
       items: [
-        "No simulador: nome, WhatsApp, e-mail (opcional) e as respostas sobre o seu negócio, como perfil, faturamento estimado e número de funcionários.",
+        "No simulador: nome, WhatsApp, e-mail (opcional) e as respostas sobre o seu negócio, como perfil, faturamento estimado e regime atual.",
         "Na contratação: nome completo, e-mail, telefone e CPF ou CNPJ.",
         "Dados de pagamento, como número do cartão, são informados direto no ambiente do Mercado Pago. A Exactra não recebe nem guarda esses dados.",
         "Dados de navegação: origem da visita (parâmetros de campanha, como utm_source) e registros técnicos de acesso.",
@@ -56,7 +56,7 @@ export const privacyPolicy: LegalDoc = {
     {
       title: "Por quanto tempo guardamos",
       paragraphs: [
-        "Os dados do simulador ficam guardados por até 1 mês se você não contratar. Os dados da contratação ficam guardados enquanto o contrato durar e pelo prazo exigido pela legislação fiscal e contábil.",
+        "Os dados do simulador ficam guardados por até 1 mês se você não contratar. Um pedido de abertura de empresa que não foi pago é apagado cerca de 1 mês depois de cancelado. Os dados da contratação ficam guardados enquanto o contrato durar e pelo prazo exigido pela legislação fiscal e contábil.",
       ],
     },
     {
@@ -85,7 +85,7 @@ export const privacyPolicy: LegalDoc = {
     {
       title: "Contato",
       paragraphs: [
-        `Para exercer seus direitos ou tirar dúvidas, escreva para ${contact.email}. Encarregado pelo tratamento de dados: Yann Farias, sócio da Exactra.`,
+        `Para exercer seus direitos ou tirar dúvidas, escreva para ${contact.email}. Encarregado pelo tratamento de dados: Filipe Amorim.`,
       ],
     },
   ],
@@ -93,7 +93,7 @@ export const privacyPolicy: LegalDoc = {
 
 export const termsOfUse: LegalDoc = {
   title: "Termos de uso",
-  updatedAt: "24/10/2026",
+  updatedAt: "14/12/2026",
   intro: `Estes termos valem para o uso do site e para a contratação online dos serviços da Exactra Contabilidade (${company}). Ao contratar, você declara que leu e concorda com eles.`,
   sections: [
     {
@@ -106,7 +106,7 @@ export const termsOfUse: LegalDoc = {
       title: "Planos e preços",
       paragraphs: [
         "Os serviços incluídos no plano e o preço são os informados no site no momento da contratação e valem durante todo o contrato, mesmo que o seu faturamento aumente. Mudanças de plano ou de preço só valem para novas contratações e renovações.",
-        "O plano inclui a abertura da empresa para quem ainda não tem CNPJ e a declaração do Imposto de Renda da pessoa física. As taxas cobradas por órgãos públicos na abertura (Junta Comercial, prefeitura e outros) são pagas por quem contrata e não fazem parte do preço do plano."
+        "O plano inclui a declaração do Imposto de Renda da pessoa física. A abertura de empresa não faz parte do plano: ela pode ser contratada à parte pelo site, sozinha ou junto com o plano, pelo preço informado no momento da contratação. As taxas cobradas por órgãos públicos na abertura (Junta Comercial, prefeitura e outros) são pagas por quem contrata."
       ],
     },
     {

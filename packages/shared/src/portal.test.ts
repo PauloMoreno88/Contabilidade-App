@@ -166,6 +166,14 @@ describe("guides and documents", () => {
     expect(createGuideSchema.safeParse({ ...base, amountCents: 41250 }).success).toBe(true);
   });
 
+  it("takes optional extra PDFs, never repeated nor the guide itself", () => {
+    const base = { customerId: "c", fileId: "f", type: "DAS", competence: "2026-10", dueDate: "2026-11-20", amountCents: 41250 } as const;
+    expect(createGuideSchema.safeParse({ ...base, attachmentIds: ["a", "b"] }).success).toBe(true);
+    expect(createGuideSchema.safeParse({ ...base, attachmentIds: ["a", "a"] }).success).toBe(false);
+    expect(createGuideSchema.safeParse({ ...base, attachmentIds: ["f"] }).success).toBe(false);
+    expect(createGuideSchema.safeParse({ ...base, attachmentIds: Array.from({ length: 11 }, (_, i) => `a${i}`) }).success).toBe(false);
+  });
+
   it("takes the content type from the extension and refuses unknown types", () => {
     expect(uploadContentType("Extrato Outubro.PDF")).toBe("application/pdf");
     expect(uploadContentType("foto.heic")).toBe("image/heic");

@@ -4,6 +4,7 @@ import {
   createLeadSchema,
   type AdminContractsQuery,
   type AdminLeadsQuery,
+  type AdminOpeningRow,
   type ContractStatus,
   type CreateCheckoutInput,
   type CreateLeadInput,
@@ -39,12 +40,37 @@ const baseMockApi = {
   async createCheckout(input: CreateCheckoutInput) {
     createCheckoutSchema.parse(input);
     await delay(800);
-    const contractId = id("ctr");
     const token = id("tok");
+    if (input.product === "opening") {
+      const openingId = id("opn");
+      sessionStorage.setItem(contractKey(openingId), JSON.stringify({ input, token, polls: 0 } satisfies MockContract));
+      return { contractId: null, openingId, checkoutUrl: `${window.location.origin}/checkout/status?opening=${openingId}&token=${token}`, statusToken: token };
+    }
+    const contractId = id("ctr");
     sessionStorage.setItem(contractKey(contractId), JSON.stringify({ input, token, polls: 0 } satisfies MockContract));
     // The real API returns the Mercado Pago link, which then redirects to this same status page.
     const checkoutUrl = `${window.location.origin}/checkout/status?contract=${contractId}&token=${token}`;
-    return { contractId, checkoutUrl, statusToken: token };
+    return { contractId, openingId: input.product === "plan_opening" ? id("opn") : null, checkoutUrl, statusToken: token };
+  },
+
+  async getOpeningStatus(openingId: string, token: string) {
+    await delay(300);
+    const raw = sessionStorage.getItem(contractKey(openingId));
+    const c = raw ? (JSON.parse(raw) as MockContract) : null;
+    if (!c || c.token !== token || !c.input.opening) throw new ApiError(404, "Not Found");
+    c.polls++;
+    sessionStorage.setItem(contractKey(openingId), JSON.stringify(c));
+    return { openingId, kind: c.input.opening, status: c.polls >= 2 ? ("PAID" as const) : ("PENDING_PAYMENT" as const), method: c.input.method };
+  },
+
+  async adminOpenings(): Promise<AdminOpeningRow[]> {
+    await delay(300);
+    const day = (d: number) => new Date(Date.now() - d * 86400_000).toISOString();
+    return [
+      { id: "opn_1", kind: "MEI", status: "PAID", method: "PIX", amountCents: 20990, name: "Carla Mendes", email: "carla@exemplo.com", phone: "21988887777", document: "52998224725", contractId: null, paidAt: day(1), createdAt: day(1) },
+      { id: "opn_2", kind: "TECNICO", status: "PAID", method: "CARD", amountCents: 20990, name: "Rafael Lima", email: "rafael@exemplo.com", phone: "11977776666", document: "52998224725", contractId: "ctr_9", paidAt: day(3), createdAt: day(3) },
+      { id: "opn_3", kind: "MEI", status: "PENDING_PAYMENT", method: "BOLETO", amountCents: 20990, name: "Bruno Alves", email: "bruno@exemplo.com", phone: "31966665555", document: "52998224725", contractId: null, paidAt: null, createdAt: day(0) },
+    ];
   },
 
   async getContractStatus(contractId: string, token: string) {
@@ -55,7 +81,8 @@ const baseMockApi = {
     c.polls++;
     sessionStorage.setItem(contractKey(contractId), JSON.stringify(c));
     const { plan, period, method } = c.input;
-    return { contractId, status: mockStatus(c), plan, period, method, provider: "MERCADO_PAGO" as const };
+    const opening = c.input.product === "plan_opening" && c.input.opening ? { kind: c.input.opening, status: mockStatus(c) === "ACTIVE" ? ("PAID" as const) : ("PENDING_PAYMENT" as const) } : null;
+    return { contractId, status: mockStatus(c), plan, period, method, provider: "MERCADO_PAGO" as const, opening };
   },
 
   async adminMetrics() {

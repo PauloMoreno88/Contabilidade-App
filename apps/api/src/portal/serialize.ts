@@ -46,7 +46,7 @@ export function toDocumentRequest(r: DocumentRequest & { files: StoredFile[] }, 
   };
 }
 
-export type GuideWithFiles = TaxGuide & { file: StoredFile; receipt: StoredFile | null };
+export type GuideWithFiles = TaxGuide & { file: StoredFile; receipt: StoredFile | null; attachments?: StoredFile[] };
 
 export function toPortalGuide(g: GuideWithFiles, now = new Date()): PortalGuide {
   const dueDate = dateOnly(g.dueDate);
@@ -63,5 +63,6 @@ export function toPortalGuide(g: GuideWithFiles, now = new Date()): PortalGuide 
     publishedAt: g.publishedAt.toISOString(),
     file: toPortalFile(g.file),
     receipt: g.receipt ? toPortalFile(g.receipt) : null,
+    attachments: (g.attachments ?? []).filter((f) => f.uploadedAt).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).map((f) => toPortalFile(f)),
   };
 }

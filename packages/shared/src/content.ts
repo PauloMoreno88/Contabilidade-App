@@ -57,7 +57,7 @@ export const onboarding = {
         "Senhas: prefeitura (nota fiscal), Sefaz e código de acesso do Simples",
         "Extratos bancários do último mês fechado",
         "Contratos de empréstimo, financiamento ou parcelamento em aberto",
-        "Do contador anterior: balanço e balancete, declarações do Simples (PGDAS-D e DEFIS) dos últimos 5 anos, últimas guias DAS, folha de pagamento, acesso ao eSocial e relação de bens e estoque",
+        "Do contador anterior: balanço e balancete, declarações do Simples (PGDAS-D e DEFIS) dos últimos 5 anos, últimas guias DAS, pró-labore, acesso ao eSocial e relação de bens e estoque",
       ],
     },
     {
@@ -71,7 +71,7 @@ export const onboarding = {
         "Atividades que vai exercer",
         "Capital social e quanto fica com cada sócio",
         "Quem vai administrar a empresa",
-        "Faturamento mensal estimado e se vai ter funcionários",
+        "Faturamento mensal estimado",
       ],
     },
     {
@@ -81,7 +81,6 @@ export const onboarding = {
         "Notas fiscais emitidas e guias DAS pagas neste ano",
         "Última declaração anual do MEI (DASN-SIMEI)",
         "Senha do emissor de nota fiscal",
-        "Dados do funcionário, se tiver",
       ],
     },
     {
