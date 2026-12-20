@@ -41,7 +41,7 @@ export const blogCopy = {
   backToBlog: "Ver todos os artigos",
   cta: {
     title: "Quer saber qual regime é melhor para você?",
-    text: "Responda 5 perguntas em 1 minuto e um contador mostra o melhor regime para o seu caso.",
+    text: "Responda 4 perguntas em 1 minuto e um contador mostra o melhor regime para o seu caso.",
     simulate: { href: "/#simulador", label: "Fazer o diagnóstico grátis" },
     whatsapp: "Falar com um contador",
   },

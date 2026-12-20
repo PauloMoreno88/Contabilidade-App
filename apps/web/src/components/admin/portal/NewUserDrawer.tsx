@@ -118,7 +118,7 @@ function CustomerForm({ onCancel }: { onCancel: () => void }) {
       <div className="grid gap-x-4 sm:grid-cols-3">
         <Field id="startsAt" label={c.startsAt} type="date" defaultValue={today} required />
         <Field id="endsAt" label={c.endsAt} type="date" defaultValue={nextYear} required />
-        <Field id="amount" label={c.amount} inputMode="decimal" placeholder="3.588,00" />
+        <Field id="amount" label={c.amount} inputMode="decimal" placeholder="1.890,00" />
       </div>
       <label className="mb-5 flex items-center gap-2.5 text-[0.9rem]">
         <input type="checkbox" name="sendInvite" defaultChecked className="size-4 accent-brand" />

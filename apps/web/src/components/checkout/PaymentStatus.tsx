@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
-import { CURRENT_PLAN, planInfo, type ContractStatusResponse } from "@exactra/shared";
-import { MERCADO_PAGO, methodLabels, periodLabels, statusCopy as copy } from "@/config/checkout";
+import { CURRENT_PLAN, OPENING, planInfo, type ContractStatusResponse, type OpeningStatusResponse } from "@exactra/shared";
+import { MERCADO_PAGO, methodLabels, openingStatusCopy, periodLabels, statusCopy as copy } from "@/config/checkout";
 import { onboarding, whatsappLink } from "@/config/site";
 import { api } from "@/lib/api";
 
@@ -17,6 +17,53 @@ const MAX_POLLS = 30; // ponytail: ~2 min of polling, then the visitor reloads o
  * via verified webhook), never assumes success from the redirect itself.
  */
 export function PaymentStatus() {
+  const params = useSearchParams();
+  const openingId = params.get("opening");
+  return openingId ? <OpeningStatus openingId={openingId} token={params.get("token")} /> : <ContractStatus />;
+}
+
+/** An opening bought alone: no contract, the team calls the buyer (docs/specs/abertura-online.md). */
+function OpeningStatus({ openingId, token }: { openingId: string; token: string | null }) {
+  const [data, setData] = useState<OpeningStatusResponse | null>(null);
+  const [missing, setMissing] = useState(!token);
+
+  useEffect(() => {
+    if (!token) return;
+    let polls = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    let stopped = false;
+    async function tick() {
+      try {
+        const res = await api.getOpeningStatus(openingId, token!);
+        if (stopped) return;
+        setData(res);
+        if (res.status === "PENDING_PAYMENT" && ++polls < MAX_POLLS) timer = setTimeout(tick, POLL_MS);
+      } catch {
+        if (!stopped) setMissing(true);
+      }
+    }
+    tick();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [openingId, token]);
+
+  if (missing) return <StatusCard icon={<XCircle className="text-brand" />} title={copy.missing.title} text={copy.missing.text} />;
+  if (!data) return <StatusCard icon={<span className="loading-spinner" aria-hidden="true" />} title={copy.loading} />;
+  const c = openingStatusCopy[data.status];
+  const icon = data.status === "PAID" ? <CheckCircle2 className="text-wa-dark" /> : data.status === "PENDING_PAYMENT" ? <Clock className="text-brand" /> : <XCircle className="text-brand" />;
+  return (
+    <StatusCard icon={icon} title={c.title} text={c.text} summary={OPENING.names[data.kind]}>
+      {data.status === "CANCELED" && (
+        <Link href={`/checkout?produto=abertura&tipo=${data.kind.toLowerCase()}`} className="btn btn-primary w-full">{copy.failed.retry}</Link>
+      )}
+      <a href={whatsappLink(copy.openingWhatsappText)} target="_blank" rel="noopener" className={`btn w-full ${data.status === "PAID" ? "btn-wa" : "btn-ghost"}`}>{copy.whatsapp}</a>
+    </StatusCard>
+  );
+}
+
+function ContractStatus() {
   const params = useSearchParams();
   const contractId = params.get("contract");
   const token = params.get("token");
@@ -59,7 +106,8 @@ export function PaymentStatus() {
     );
   }
 
-  const summary = copy.summary(planInfo(data.plan).name, periodLabels[data.period], data.provider === "MERCADO_PAGO" && data.status === "PENDING_PAYMENT" ? MERCADO_PAGO : methodLabels[data.method].label);
+  const planSummary = copy.summary(planInfo(data.plan).name, periodLabels[data.period], data.provider === "MERCADO_PAGO" && data.status === "PENDING_PAYMENT" ? MERCADO_PAGO : methodLabels[data.method].label);
+  const summary = data.opening ? `${OPENING.names[data.opening.kind]} + ${planSummary}` : planSummary;
 
   if (data.status === "ACTIVE") {
     return (

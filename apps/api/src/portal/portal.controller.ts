@@ -33,7 +33,8 @@ import {
   PORTAL_RULES,
   renewInputSchema,
   retentionDeletionDate,
-  totalPriceCents,
+  checkoutInstallments,
+  planPriceCents,
   updateCompanySchema,
   type CreateUploadInput,
   type DocumentsMonth,
@@ -54,6 +55,7 @@ import {
 import { prisma } from '../db.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { MERCADO_PAGO_LINK_DAYS, MercadoPagoProvider } from '../payments/mercado-pago.provider.js';
+import { planItem } from '../payments/payment-provider.js';
 import { StorageProvider } from '../storage/storage-provider.js';
 import { webOrigin } from '../web-origin.js';
 import { ZodPipe } from '../zod.pipe.js';
@@ -63,7 +65,7 @@ import { canDeleteFile, dateOnly, toPortalFile, toPortalGuide } from './serializ
 import { completeUpload, createUpload, deleteFile, downloadUrl } from './uploads.js';
 import { CUSTOMER_ROLE } from './invites.js';
 
-const guideInclude = { file: true, receipt: true } satisfies Prisma.TaxGuideInclude;
+const guideInclude = { file: true, receipt: true, attachments: true } satisfies Prisma.TaxGuideInclude;
 const LAST_SEEN_THROTTLE_MS = 60 * 60_000;
 
 /** Customer area. Every route resolves the signed-in user's company; staff use /admin. */
@@ -343,6 +345,7 @@ export class PortalController {
       throw new ServiceUnavailableException('Renovação online indisponível no momento.');
     }
     const c = ctx.customer;
+    const paymentPlan = input.paymentPlan ?? 'installments';
     // One renewal at a time: a boleto takes up to 3 business days, and a second payment would add another year.
     // A pending contract blocks until the daily job cancels it, because a boleto can clear after the link expires (decision 39).
     const pending = await prisma.contract.findFirst({
@@ -353,7 +356,7 @@ export class PortalController {
     if (pending?.mercadoPagoPreferenceId && pending.createdAt.getTime() > Date.now() - MERCADO_PAGO_LINK_DAYS * 86400_000) {
       const checkoutUrl = await this.mercadoPago.checkoutUrl(pending.mercadoPagoPreferenceId);
       await prisma.customer.update({ where: { id: c.id }, data: { consentAt: new Date() } });
-      return { checkoutUrl, contractId: pending.id, statusToken: pending.statusToken };
+      return { checkoutUrl, contractId: pending.id, openingId: null, statusToken: pending.statusToken };
     }
     if (pending) throw new ConflictException('Já existe uma renovação aguardando pagamento. Se precisar trocar a forma de pagamento, fale com a gente no WhatsApp.');
     const contract = await prisma.contract.create({
@@ -363,24 +366,23 @@ export class PortalController {
         period: CONTRACT_PERIOD,
         method: input.method,
         provider: 'MERCADO_PAGO',
-        amountCents: totalPriceCents(CURRENT_PLAN.id),
+        amountCents: planPriceCents(CURRENT_PLAN.id, paymentPlan),
         statusToken: randomBytes(24).toString('base64url'),
       },
     });
     try {
       const session = await provider.createCheckout({
-        contractId: contract.id,
-        plan: contract.plan as typeof CURRENT_PLAN.id,
-        period: contract.period,
-        method: contract.method,
-        amountCents: contract.amountCents,
+        reference: contract.id,
+        items: [planItem(CURRENT_PLAN.id, contract.period, contract.amountCents)],
+        installments: checkoutInstallments('plan', paymentPlan),
+        cardOnly: paymentPlan === 'installments',
         customer: { name: c.name, email: c.email },
         successUrl: `${webOrigin()}/checkout/status?contract=${contract.id}&token=${contract.statusToken}`,
         cancelUrl: `${webOrigin()}/app/plano?cancelado=1`,
       });
       await prisma.contract.update({ where: { id: contract.id }, data: { mercadoPagoPreferenceId: session.sessionId } });
       await prisma.customer.update({ where: { id: c.id }, data: { consentAt: new Date() } });
-      return { checkoutUrl: session.url, contractId: contract.id, statusToken: contract.statusToken };
+      return { checkoutUrl: session.url, contractId: contract.id, openingId: null, statusToken: contract.statusToken };
     } catch (err) {
       await prisma.contract.delete({ where: { id: contract.id } });
       throw err;

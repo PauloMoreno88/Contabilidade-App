@@ -30,6 +30,21 @@ export const CONTRACT_STATUSES = [
 ] as const;
 export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
 
+/** Company opening sold on the site (docs/specs/abertura-online.md): MEI or a technical CNPJ. */
+export const OPENING_KINDS = ["MEI", "TECNICO"] as const;
+export type OpeningKind = (typeof OPENING_KINDS)[number];
+
+export const OPENING_STATUSES = ["PENDING_PAYMENT", "PAID", "CANCELED"] as const;
+export type OpeningStatus = (typeof OPENING_STATUSES)[number];
+
+/** What the checkout sells: the plan, the opening alone, or both in one payment. */
+export const CHECKOUT_PRODUCTS = ["plan", "opening", "plan_opening"] as const;
+export type CheckoutProduct = (typeof CHECKOUT_PRODUCTS)[number];
+
+/** How the plan is paid (docs/specs/preco-parcelado.md): fixed card installments, or a lower upfront price. */
+export const PAYMENT_PLANS = ["installments", "upfront"] as const;
+export type PaymentPlan = (typeof PAYMENT_PLANS)[number];
+
 export const PERIOD_MONTHS: Record<BillingPeriod, number> = {
   MONTHLY: 1,
   QUARTERLY: 3,

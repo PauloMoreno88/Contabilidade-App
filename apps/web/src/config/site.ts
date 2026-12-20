@@ -64,7 +64,6 @@ export const about = {
   kicker: "Sobre nós",
   title: "Contabilidade que acompanha o seu negócio de perto",
   stats: [
-    { value: "10", suffix: "+", label: "anos de experiência" },
     { value: "100", suffix: "+", label: "empresas atendidas" },
     { value: "1 dia", label: "para responder no WhatsApp" },
   ],
@@ -72,7 +71,7 @@ export const about = {
   human: { title: "Atendimento de verdade", text: "Surgiu uma dúvida? Você fala com um contador da equipe, não com um robô." },
   focus: {
     title: "Feita para pequenos e médios negócios",
-    text: "Do profissional liberal à empresa com equipe, a Exactra cuida da parte contábil para você decidir com mais segurança. Tudo online, para empresas de todo o Brasil.",
+    text: "Do profissional liberal a quem vai abrir o CNPJ, a Exactra cuida da parte contábil para você decidir com mais segurança. Tudo online, para empresas de todo o Brasil.",
     link: { href: "#servicos", label: "Conhecer os serviços" },
   },
 };
@@ -83,7 +82,7 @@ export const services: { kicker: string; title: string; sub: string; items: Icon
   sub: "Escolha por onde começar. Se não souber, a simulação indica o caminho.",
   items: [
     { icon: Calculator, title: "Contabilidade completa", text: "Impostos calculados, guias e declarações obrigatórias entregues no prazo." },
-    { icon: Users, title: "Folha e pró-labore", text: "Admissões, salários, encargos e o pró-labore dos sócios." },
+    { icon: Users, title: "Pró-labore", text: "Pró-labore dos sócios e os encargos." },
     { icon: Scale, title: "Planejamento tributário", text: "Revisão do regime para você não pagar imposto a mais." },
     { icon: Receipt, title: "Notas fiscais", text: "Orientação para emitir certo e manter tudo organizado." },
     { icon: Building2, title: "Troca de contador", text: "Pedimos seus documentos ao contador atual e fazemos a transição, sem custo." },
@@ -146,18 +145,24 @@ export const planSection = {
   title: "Um preço fixo, sem surpresa no fim do mês",
   sub: "Tudo o que o seu CNPJ precisa num plano só, com contrato anual. O valor não sobe porque você faturou mais.",
   tag: "Um plano, tudo incluso",
-  perInstallment: "no cartão",
-  perYear: "por ano",
-  upfront: (monthly: string, n: number) => `Equivale a ${monthly} por mês. À vista no cartão, Pix ou boleto, ou em até ${n}x no cartão, com juros.`,
+  installmentsPrefix: (n: number) => `${n}x de`,
+  perInstallment: "no cartão de crédito, sem juros",
+  upfront: (price: string) => `ou ${price} à vista no Pix, boleto ou cartão. Contrato de 12 meses.`,
   cta: "Contratar o Plano Exactra",
   simulate: { href: "#simulador", label: "Antes, fazer o diagnóstico grátis" },
   includedTitle: "O que está incluso",
-  payment: ["Contrato anual", "Cartão à vista ou parcelado com juros, Pix ou boleto", "Sem taxa de adesão", "O valor não sobe se você faturar mais"],
+  payment: ["Contrato de 12 meses", "12x sem juros no cartão ou à vista com desconto", "Sem taxa de adesão", "O valor não sobe se você faturar mais"],
+  opening: {
+    title: "Ainda não tem CNPJ?",
+    text: (price: string) => `A Exactra abre o seu MEI ou CNPJ técnico por ${price}, sozinho ou junto com o plano. As taxas dos órgãos públicos são pagas à parte.`,
+    cta: "Contratar a abertura",
+    href: "/checkout?produto=abertura",
+  },
 };
 
 export const band = {
   title: "Comece pelo diagnóstico. É grátis e leva 1 minuto.",
-  text: "Responda 5 perguntas e um contador fala com você pelo WhatsApp para mostrar o melhor regime e quanto pagaria de imposto.",
+  text: "Responda 4 perguntas e um contador fala com você pelo WhatsApp para mostrar o melhor regime e quanto pagaria de imposto.",
   cta: { href: "#simulador", label: "Simular agora" },
 };
 
@@ -166,10 +171,10 @@ export const faq: { kicker: string; title: string; sub: string; items: { q: stri
   title: "Perguntas frequentes",
   sub: "Não achou a sua? Fale com a gente.",
   items: [
-    { q: "Como funciona o diagnóstico?", a: "Você responde 5 perguntas sobre a sua atividade e o seu faturamento. Um contador analisa as respostas e fala com você pelo WhatsApp, sem compromisso." },
+    { q: "Como funciona o diagnóstico?", a: "Você responde 4 perguntas sobre a sua atividade e o seu faturamento. Um contador analisa as respostas e fala com você pelo WhatsApp, sem compromisso." },
     { q: "Como funciona a troca de contador?", a: "Depois que você contrata, pedimos seus documentos ao contador atual e fazemos a transição, sem custo." },
     { q: "O valor sobe se eu faturar mais?", a: "Não. O valor do plano é o mesmo durante todo o contrato, mesmo que você fature mais." },
-    { q: "Como funciona o pagamento?", a: "O contrato é anual. No cartão, você paga à vista ou parcelado, com juros mostrados antes de confirmar. No Pix ou no boleto, o valor anual é pago à vista. Não há taxa de adesão." },
+    { q: "Como funciona o pagamento?", a: "O contrato é de 12 meses. Você paga em 12x de R$ 169,90 no cartão de crédito, sem juros, ou R$ 1.890 à vista no Pix, no boleto ou no cartão em 1x. Não há taxa de adesão." },
     { q: "Posso desistir depois de contratar?", a: "Sim, em até 7 dias após a contratação, com reembolso integral, como garante o Código de Defesa do Consumidor. Depois disso, o contrato vale pelos 12 meses." },
   ],
 };
@@ -189,7 +194,7 @@ export const footer = {
       title: "Serviços",
       links: [
         { href: "/#servicos", label: "Contabilidade completa" },
-        { href: "/#servicos", label: "Folha e pró-labore" },
+        { href: "/#servicos", label: "Pró-labore" },
         { href: "/#servicos", label: "Troca de contador" },
         { href: "/#servicos", label: "Planejamento tributário" },
       ],

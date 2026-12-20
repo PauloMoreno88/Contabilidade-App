@@ -15,6 +15,8 @@ import {
   guideDueMessage,
   guidePublishedMessage,
   magicLinkMessage,
+  openingNoticeMessage,
+  openingPaidMessage,
   paymentAlertMessage,
   portalInviteMessage,
   portalText,
@@ -34,6 +36,8 @@ export type {
   GuidePublishedProps,
   GuideSummary,
   MagicLinkProps,
+  OpeningNoticeProps,
+  OpeningPaidProps,
   PortalInviteProps,
   RetentionNoticeProps,
 } from "./portal";
@@ -77,6 +81,8 @@ export const renderPortalInviteEmail = portal(portalInviteMessage);
 /** Better Auth magicLink sendMagicLink. */
 export const renderMagicLinkEmail = portal(magicLinkMessage);
 export const renderPaymentAlertEmail = portal(paymentAlertMessage);
+export const renderOpeningNoticeEmail = portal(openingNoticeMessage);
+export const renderOpeningPaidEmail = portal(openingPaidMessage);
 export type { PaymentAlertReason } from "./copy";
 export const renderGuidePublishedEmail = portal(guidePublishedMessage);
 export const renderGuideDueEmail = portal(guideDueMessage);

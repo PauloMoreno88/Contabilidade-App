@@ -196,6 +196,9 @@ function GuidesTab({ customerId }: { customerId: string }) {
           <span className="tabular-nums">{formatDay(g.dueDate)}</span>
           <span className={g.status === "PAID" ? "text-ok" : g.status === "OVERDUE" ? "font-semibold text-brand" : ""}>{portalCopy.guides.status[g.status]}</span>
           <AsyncButton type="button" onClick={() => openFile(g.file)} className="underline">PDF</AsyncButton>
+          {g.attachments.map((a) => (
+            <AsyncButton key={a.id} type="button" onClick={() => openFile(a)} className="max-w-[180px] truncate underline" title={a.fileName}>{a.fileName}</AsyncButton>
+          ))}
           {g.receipt && <AsyncButton type="button" onClick={() => openFile(g.receipt!)} className="underline">{portalCopy.guides.receipt}</AsyncButton>}
           <AsyncButton
             type="button"
@@ -282,7 +285,7 @@ function AccessTab({ c, onChange }: { c: AdminCustomerDetail; onChange: () => vo
         <h3 className="mb-1.5 mt-4 text-[0.88rem] font-semibold">{copy.profile}</h3>
         <p className="text-[0.86rem] text-muted">
           {p
-            ? `${portalCopy.profile.activities[p.activity].label}; ${p.hasEmployees ? "com" : "sem"} funcionários${p.banks.length ? `; bancos: ${p.banks.join(", ")}` : ""}${p.invoiceSystem ? `; notas: ${p.invoiceSystem}` : ""}.`
+            ? `${portalCopy.profile.activities[p.activity].label}${p.banks.length ? `; bancos: ${p.banks.join(", ")}` : ""}.`
             : copy.noProfile}
         </p>
       </section>

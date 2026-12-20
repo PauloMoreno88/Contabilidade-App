@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { totalPriceCents } from '@exactra/shared';
+import { planPriceCents } from '@exactra/shared';
 import { prisma } from '../src/db.js';
 import { sendEmail } from '../src/email.js';
 import { MercadoPagoProvider } from '../src/payments/mercado-pago.provider.js';
@@ -65,8 +65,11 @@ describe('Mercado Pago checkout and webhook (e2e)', () => {
     expect(body.checkoutUrl).toContain('mercadopago.com.br');
     const requestBody = JSON.parse(fetchMock.mock.calls.at(-1)![1].body);
     expect(requestBody.external_reference).toBe(body.contractId);
-    expect(requestBody.items[0].unit_price).toBe(totalPriceCents('exactra') / 100);
-    expect(requestBody.payment_methods.installments).toBe(12);
+    expect(requestBody.items[0].unit_price).toBe(planPriceCents('exactra', 'installments') / 100);
+    // Default: the fixed 12x price, credit card only (docs/specs/preco-parcelado.md).
+    expect(requestBody.items[0].unit_price).toBe(2038.8);
+    expect(requestBody.payment_methods).toMatchObject({ installments: 12, default_installments: 12 });
+    expect(requestBody.payment_methods.excluded_payment_types.map((t: { id: string }) => t.id)).toEqual(expect.arrayContaining(['ticket', 'bank_transfer', 'debit_card']));
     expect(requestBody.back_urls.pending).toContain(`/checkout/status?contract=${body.contractId}`);
     // The link lasts 3 days, for the checkout and for any Pix or boleto generated from it.
     expect(requestBody.expires).toBe(true);
@@ -77,7 +80,7 @@ describe('Mercado Pago checkout and webhook (e2e)', () => {
     expect(days).toBeLessThanOrEqual(3);
     expect((await prisma.contract.findUniqueOrThrow({ where: { id: body.contractId } })).mercadoPagoPreferenceId).toBe('pref_test_1');
 
-    payment = { id: 123456, status: 'pending', external_reference: body.contractId, transaction_amount: totalPriceCents('exactra') / 100, payment_type_id: 'credit_card' };
+    payment = { id: 123456, status: 'pending', external_reference: body.contractId, transaction_amount: planPriceCents('exactra', 'installments') / 100, payment_type_id: 'credit_card' };
     await webhook('123456').expect(200);
     expect((await prisma.contract.findUniqueOrThrow({ where: { id: body.contractId } })).status).toBe('PENDING_PAYMENT');
     await webhook('123456', false).expect(400);
@@ -89,11 +92,11 @@ describe('Mercado Pago checkout and webhook (e2e)', () => {
     const contract = await prisma.contract.findUniqueOrThrow({ where: { id: body.contractId }, include: { payments: true } });
     expect(contract.status).toBe('ACTIVE');
     expect(contract.provider).toBe('MERCADO_PAGO');
-    expect(contract.payments).toMatchObject([{ mercadoPagoPaymentId: '123456', method: 'CARD', amountCents: totalPriceCents('exactra') }]);
+    expect(contract.payments).toMatchObject([{ mercadoPagoPaymentId: '123456', method: 'CARD', amountCents: planPriceCents('exactra', 'installments') }]);
     expect(await prisma.webhookEvent.count({ where: { eventId: 'mp:123456:approved' } })).toBe(1);
   });
 
-  const price = totalPriceCents('exactra') / 100;
+  const price = planPriceCents('exactra', 'installments') / 100;
   const status = async (id: string) => (await prisma.contract.findUniqueOrThrow({ where: { id } })).status;
   let nextPayment = 200000;
   /** Delivers a verified webhook for a payment in the given state. */
@@ -109,6 +112,15 @@ describe('Mercado Pago checkout and webhook (e2e)', () => {
     sent.mockClear();
     return { contractId: body.contractId as string, id };
   };
+
+  it('sells the lower upfront price in one payment, with every method', async () => {
+    const { body } = await http().post('/checkout/sessions').set('X-Forwarded-For', `198.51.100.${++client}`)
+      .send({ plan: 'exactra', period: 'ANNUAL', method: 'CARD', paymentPlan: 'upfront', customer, consent: true }).expect(201);
+    const pref = JSON.parse(fetchMock.mock.calls.at(-1)![1].body);
+    expect(pref.items[0].unit_price).toBe(1890);
+    expect(pref.payment_methods).toEqual({ installments: 1 });
+    expect((await prisma.contract.findUniqueOrThrow({ where: { id: body.contractId } })).amountCents).toBe(189000);
+  });
 
   it('accepts a signed notification whatever the age or unit of ts, and still refuses a bad signature', async () => {
     const { body } = await checkout().expect(201);

@@ -14,6 +14,7 @@ const file = (over: Partial<StoredFile> = {}): StoredFile => ({
   sizeBytes: 1000,
   competence: '2026-09',
   requestId: null,
+  attachmentOfId: null,
   uploadedById: null,
   byStaff: false,
   uploadedAt: new Date('2026-10-02T10:00:00Z'),
@@ -108,5 +109,13 @@ describe('toPortalGuide', () => {
 
   it('the guide file is the team\'s and cannot be deleted', () => {
     expect(toPortalGuide(guide(), NOW).file).toMatchObject({ uploadedBy: 'exactra', canDelete: false });
+  });
+
+  it('lists the uploaded extra PDFs in upload order and skips unfinished ones', () => {
+    const a = file({ id: 'a', kind: 'GUIDE', byStaff: true, createdAt: new Date('2026-10-05T10:00:00Z') });
+    const b = file({ id: 'b', kind: 'GUIDE', byStaff: true, createdAt: new Date('2026-10-05T09:00:00Z') });
+    const pending = file({ id: 'p', kind: 'GUIDE', byStaff: true, uploadedAt: null });
+    expect(toPortalGuide({ ...guide(), attachments: [a, pending, b] }, NOW).attachments.map((f) => f.id)).toEqual(['b', 'a']);
+    expect(toPortalGuide(guide(), NOW).attachments).toEqual([]);
   });
 });

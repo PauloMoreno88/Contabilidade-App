@@ -56,6 +56,11 @@ export class ExpiryJob {
       where: { source: 'CHECKOUT', status: 'PENDING_PAYMENT', createdAt: { lte: new Date(now.getTime() - MERCADO_PAGO_PENDING_DAYS * 86400_000) } },
       data: { status: 'CANCELED' },
     });
-    return { expired, notified, abandoned };
+    // Openings follow the same rule, alone or with the plan (the contract above is canceled the same day).
+    const { count: abandonedOpenings } = await prisma.openingOrder.updateMany({
+      where: { status: 'PENDING_PAYMENT', createdAt: { lte: new Date(now.getTime() - MERCADO_PAGO_PENDING_DAYS * 86400_000) } },
+      data: { status: 'CANCELED' },
+    });
+    return { expired, notified, abandoned, abandonedOpenings };
   }
 }
